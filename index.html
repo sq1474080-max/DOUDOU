@@ -2393,24 +2393,20 @@
                 const container = document.getElementById('overdueTaskList');
                 if (!container) return;
 
-                const today = getViewDate();
-                // 当天还没过完不显示：判定日整体后移一天，查看某天时显示"前一天"未完成的任务
-                const target = shiftDateStr(today, -1);
+                const viewDate = getViewDate();           // 当前查看的日期（回看选中日；非回看时为真实今天）
+                const realToday = getBeijingDateStr();    // 真实今天
                 const items = [];
 
-                // 只在"应完成日的次日"显示一次：
-                // 有结束时间 → 结束时间次日；每日任务无结束时间 → 每天显示前一天未完成；一次性任务 → 开始日次日。
-                // 当天不显示（还有机会打卡），之后不再重复显示（历史完成情况通过日历回看），避免旧任务隔天仍占用清单。
-                state.tasks.forEach(task => {
-                    const start = task.startDate || target;
-                    let dueDate;
-                    if (task.endDate) dueDate = task.endDate;
-                    else if (isDailyTask(task)) dueDate = target;
-                    else dueDate = start;
-                    if (target !== dueDate) return;
-                    if (isTaskDoneOnDate(task, target)) return;
-                    items.push({ task, missed: [target] });
-                });
+                // 规则：点开哪一天，就显示"那一天自己"未完成的任务，并挂在那一天底下。
+                // 只有当那一天已完整过去（早于真实今天）才显示；当天(含)与未来一律显示空。
+                // 判定复用日历标黄的同一套函数，保证"标黄"与"未完成任务"一一对应。
+                if (viewDate < realToday) {
+                    state.tasks.forEach(task => {
+                        if (!isTaskDueOnDate(task, viewDate)) return;
+                        if (isTaskDoneOnDate(task, viewDate)) return;
+                        items.push({ task, missed: [viewDate] });
+                    });
+                }
 
                 items.sort((a, b) => (b.missed[0] || '').localeCompare(a.missed[0] || ''));
                 document.getElementById('overdueCountBadge').textContent = `${items.length}项`;
