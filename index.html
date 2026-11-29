@@ -4450,6 +4450,40 @@
 
             const FIG_STATIC_MAX = 2*1024*1024;
             const FIG_ANIM_MAX = 2*1024*1024;
+            const STM_BUCKET = 'starman-images';
+            const STM_STORE_BASE = SUPABASE_URL + '/storage/v1/object';
+            const STM_PUB_BASE = STM_STORE_BASE + '/public/' + STM_BUCKET + '/';
+            function stmIsCloudImg(v){ return typeof v === 'string' && v.indexOf(STM_PUB_BASE) === 0; }
+            async function stmUploadImage(file){
+                const ext = (file.name && file.name.toLowerCase().split('.').pop()) || 'webp';
+                const safeExt = ['webp','png','jpg','jpeg'].indexOf(ext) >= 0 ? ext : 'webp';
+                const name = 'fig_' + Date.now() + '_' + Math.random().toString(36).slice(2,8) + '.' + safeExt;
+                const res = await fetch(STM_STORE_BASE + '/' + STM_BUCKET + '/' + name, {
+                    method:'POST',
+                    headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': file.type || 'image/webp' },
+                    body: file
+                });
+                if (!res.ok) throw new Error('上传失败(' + res.status + ')');
+                return STM_PUB_BASE + name;
+            }
+            async function stmDeleteImage(url){
+                if (!stmIsCloudImg(url)) return;
+                const name = decodeURIComponent(url.slice(STM_PUB_BASE.length).split('?')[0]);
+                try {
+                    await fetch(STM_STORE_BASE + '/' + STM_BUCKET + '/' + name, {
+                        method:'DELETE',
+                        headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY }
+                    });
+                } catch (e) {}
+            }
+            function stmFileToDataUrl(file){
+                return new Promise((resolve, reject)=>{
+                    const reader = new FileReader();
+                    reader.onload = (ev)=>resolve(ev.target.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+            }
 
             function stmOpenFigureEditor(isAdd){
                 if (!isSuperAdmin()) return;
@@ -4460,6 +4494,8 @@
                     img: item ? (item.img||null) : null,
                     animImg: item ? (item.animImg||null) : null
                 };
+                const pendingFiles = { img:null, animImg:null };
+                const orig = { img: draft.img, animImg: draft.animImg };
                 const root = document.getElementById('modalRoot');
                 const overlay = document.createElement('div');
                 overlay.className = 'modal-overlay';
@@ -4511,25 +4547,22 @@
                 const bindPick = (pickId, fileId, key, max)=>{
                     const pick = overlay.querySelector('#'+pickId);
                     const fileEl = overlay.querySelector('#'+fileId);
+                    const prevId = key==='img' ? 'figStaticPrev' : 'figAnimPrev';
                     if (pick) pick.onclick = ()=>fileEl.click();
                     if (fileEl) fileEl.onchange = ()=>{
                         const f = fileEl.files && fileEl.files[0];
-                        if (!f) return;
-                        if (f.size > max){ alert('图片请控制在 '+Math.round(max/1024/1024)+'MB 以内'); fileEl.value=''; return; }
-                        const reader = new FileReader();
-                        reader.onload = (ev)=>{
-                            draft[key] = ev.target.result;
-                            renderPrev(key==='img'?'figStaticPrev':'figAnimPrev', draft[key]);
-                        };
-                        reader.readAsDataURL(f);
                         fileEl.value='';
+                        if (!f) return;
+                        if (f.size > max){ alert('图片请控制在 '+Math.round(max/1024/1024)+'MB 以内'); return; }
+                        pendingFiles[key] = f;
+                        renderPrev(prevId, URL.createObjectURL(f));
                     };
                 };
                 bindPick('figStaticPick','figStaticFile','img',FIG_STATIC_MAX);
                 bindPick('figAnimPick','figAnimFile','animImg',FIG_ANIM_MAX);
                 const bindDel = (delId, key, prevId)=>{
                     const btn = overlay.querySelector('#'+delId);
-                    if (btn) btn.onclick = ()=>{ draft[key]=null; renderPrev(prevId,null); };
+                    if (btn) btn.onclick = ()=>{ draft[key]=null; pendingFiles[key]=null; renderPrev(prevId,null); };
                 };
                 bindDel('figStaticDel','img','figStaticPrev');
                 bindDel('figAnimDel','animImg','figAnimPrev');
@@ -4537,9 +4570,25 @@
                 if (cancelBtn) cancelBtn.onclick = close;
                 overlay.onclick = (e)=>{ if (e.target===overlay) close(); };
                 const saveBtn = overlay.querySelector('#figSave');
-                if (saveBtn) saveBtn.onclick = ()=>{
+                if (saveBtn) saveBtn.onclick = async ()=>{
                     const nameEl = overlay.querySelector('#figName');
                     const name = (nameEl && nameEl.value.trim()) || '星星人';
+                    saveBtn.disabled = true;
+                    saveBtn.textContent = '保存中…';
+                    try {
+                        for (const key of ['img','animImg']){
+                            if (pendingFiles[key]){
+                                let url = null;
+                                try { url = await stmUploadImage(pendingFiles[key]); } catch (e) { url = null; }
+                                draft[key] = url || await stmFileToDataUrl(pendingFiles[key]);
+                            }
+                        }
+                        if (!isAdd){
+                            for (const key of ['img','animImg']){
+                                if (stmIsCloudImg(orig[key]) && orig[key] !== draft[key]) stmDeleteImage(orig[key]);
+                            }
+                        }
+                    } catch (e) { alert('图片处理失败，请重试：' + (e.message||e)); saveBtn.disabled=false; saveBtn.textContent='保存'; return; }
                     if (isAdd){
                         const maxDays = getStarmanList().reduce((m,s)=>Math.max(m, s.days||0), 0);
                         getStarmanList().push({
@@ -4553,10 +4602,14 @@
                         item.animImg = draft.animImg;
                         stmPendingFocus = stmCurIndex;
                     }
-                    saveState(true);
+                    const hasCloud = (draft.img && stmIsCloudImg(draft.img)) || (draft.animImg && stmIsCloudImg(draft.animImg));
+                    saveState();
                     close();
                     renderStatsPage();
-                    showToast(isAdd ? '已新增「'+name+'」' : '已保存「'+name+'」');
+                    let suffix = '';
+                    if (hasCloud) suffix = ' · 已同步云端';
+                    else if ((draft.img && draft.img.indexOf('data:')===0) || (draft.animImg && draft.animImg.indexOf('data:')===0)) suffix = ' · 仅存本机';
+                    showToast((isAdd ? '已新增「'+name+'」' : '已保存「'+name+'」') + suffix);
                 };
             }
             init();
