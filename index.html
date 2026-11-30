@@ -30,6 +30,7 @@
             --radius-btn: 999px;
             --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.03);
             --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.02);
+            --block-gap: 10px; /* 页面区块间隙标准：主页任务区块之间的间隙，纵向所有页面统一引用 */
         }
 
         * {
@@ -123,12 +124,12 @@
         .layout-container {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: var(--block-gap);
         }
         .left-panel, .right-panel {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: var(--block-gap);
             width: 100%;
         }
 
@@ -923,9 +924,9 @@
             display: none; color: #e46a6a; font-size: 13px; font-weight: 800;
             text-align: center; margin-bottom: 10px;
         }
-        .stats-layout { display: flex; flex-direction: column; gap: 14px; }
-        .shop-layout { display: flex; flex-direction: column; gap: 14px; }
-        .shop-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+        .stats-layout { display: flex; flex-direction: column; gap: var(--block-gap); }
+        .shop-layout { display: flex; flex-direction: column; gap: var(--block-gap); }
+        .shop-main { display: flex; flex-direction: column; gap: var(--block-gap); min-width: 0; }
         .shop-side { min-width: 0; }
         .shop-hero { margin-bottom: 0; }
         .shop-actions {
@@ -1421,25 +1422,29 @@
         @media (orientation: landscape) {
             #statsPageContent {
                 display: grid !important;
-                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-                gap: 14px !important;
+                grid-template-columns: 6fr 4fr !important; /* 扣除 14px 间隙后按 60% / 40% 分配 */
+                gap: 14px !important; /* 与现在区块间隙一致 */
                 align-items: start !important;
             }
+            /* 第二列：星值统计 + 本月明细 同列同宽、上下排列，间隙同为 14px */
             #statsPageContent .stats-layout {
-                display: contents !important;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 14px !important;
             }
+            #statsPageContent .stats-layout > .section-wrapper { margin: 0 !important; }
+            /* 第一列图鉴：按现有横屏长宽比整体放大，避免只拉宽压扁 */
             #statsPageContent .starman-card {
                 margin: 0 !important;
-                padding: 16px 18px 18px !important;
+                padding: 22px 26px 26px !important;
                 min-height: 0 !important;
             }
-            #statsPageContent .starman-card .stm-figure { height: 150px !important; }
-            #statsPageContent .starman-card .stm-figure-img { height: 138px !important; }
-            #statsPageContent .starman-card .stm-num { font-size: 32px !important; }
-            #statsPageContent .starman-card .stm-name { font-size: 22px !important; transform:none !important; }
+            #statsPageContent .starman-card .stm-figure { height: 240px !important; }
+            #statsPageContent .starman-card .stm-figure-img { height: 220px !important; }
+            #statsPageContent .starman-card .stm-num { font-size: 46px !important; }
+            #statsPageContent .starman-card .stm-name { font-size: 32px !important; transform:none !important; }
             #statsPageContent .starman-card .stm-lock-tag { transform:none !important; vertical-align:middle; }
             #statsPageContent .starman-card .stm-state { min-height: 0 !important; }
-            #statsPageContent .stats-layout > .section-wrapper { margin: 0 !important; }
         }
     </style>
 </head>
