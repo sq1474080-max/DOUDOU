@@ -1807,26 +1807,36 @@
             function hasRealData(s){
                 if (!s) return false;
                 return !!( (s.checkins && s.checkins.length) || (s.exams && s.exams.length)
-                    || (s.starman && s.starman.perfectDays && s.starman.perfectDays.length)
+                    || (s.starman && ((s.starman.perfectDays && s.starman.perfectDays.length) || (s.starman.figures && s.starman.figures.length)))
                     || (s.extraTasks && s.extraTasks.length) || (s.redemptions && s.redemptions.length)
                     || (s.shopItems && s.shopItems.length) );
             }
 
+            function cloudPushState(){
+                const payload = { id:1, state_data: JSON.parse(JSON.stringify(state)), updated_at: new Date().toISOString() };
+                return fetch(SUPABASE_URL + '/rest/v1/app_state', {
+                    method:'POST',
+                    headers:{ 'apikey':SUPABASE_ANON_KEY, 'Authorization':'Bearer '+SUPABASE_ANON_KEY, 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates,return=minimal' },
+                    body: JSON.stringify(payload)
+                }).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r; });
+            }
             function saveState(localOnly) {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+                catch (e) { if (window.showToast) showToast('本地存储已满，部分数据可能未保存'); }
                 if (localOnly) return;
-                if (supabaseClient && !isSyncingFromCloud) {
-                    pendingLocalWrite = true;
-                    pendingSince = Date.now();
-                    if (saveTimeout) clearTimeout(saveTimeout);
-                    saveTimeout = setTimeout(async () => {
-                        try {
-                            const payload = JSON.parse(JSON.stringify(state));
-                            await supabaseClient.from('app_state').upsert({ id: 1, state_data: payload, updated_at: new Date().toISOString() });
-                        } catch (error) {}
-                        pendingLocalWrite = false;
-                    }, 800);
-                }
+                if (isSyncingFromCloud) return;
+                pendingLocalWrite = true;
+                pendingSince = Date.now();
+                if (saveTimeout) clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(async () => {
+                    let ok = false;
+                    for (let attempt=0; attempt<3 && !ok; attempt++){
+                        try { await cloudPushState(); ok = true; }
+                        catch (e) { if (attempt<2) await new Promise(r=>setTimeout(r, 600)); }
+                    }
+                    pendingLocalWrite = false;
+                    if (!ok && window.showToast) showToast('云端同步失败，请检查网络后重试');
+                }, 600);
             }
 
             function performCleanupIfNeeded() {
@@ -1863,17 +1873,26 @@
             }
 
             async function fetchCloudState() {
-                if (!supabaseClient) return;
                 if (hasPendingLocalWrite()) return;
                 try {
-                    const { data, error } = await supabaseClient.from('app_state').select('state_data').eq('id', 1).single();
-                    if (error) throw error;
-                    const cloud = data && data.state_data;
+                    let cloud = null;
+                    if (supabaseClient) {
+                        const { data, error } = await supabaseClient.from('app_state').select('state_data').eq('id', 1).single();
+                        if (error) throw error;
+                        cloud = data && data.state_data;
+                    } else {
+                        const resp = await fetch(SUPABASE_URL + '/rest/v1/app_state?select=state_data&id=eq.1', {
+                            headers:{ 'apikey':SUPABASE_ANON_KEY, 'Authorization':'Bearer '+SUPABASE_ANON_KEY }
+                        });
+                        if (!resp.ok) throw new Error('HTTP '+resp.status);
+                        const arr = await resp.json();
+                        cloud = arr && arr[0] && arr[0].state_data;
+                    }
                     const cloudHas = cloud && Object.keys(cloud).length > 0 && hasRealData(cloud);
                     const localHas = hasRealData(state);
                     if (!cloudHas && localHas) {
                         isSyncingFromCloud = true;
-                        await supabaseClient.from('app_state').upsert({ id: 1, state_data: state, updated_at: new Date().toISOString() });
+                        try { await cloudPushState(); } catch (e) {}
                         isSyncingFromCloud = false;
                         return;
                     }
@@ -2506,7 +2525,7 @@
                     if (rsvg) {
                         if (isAdmin) {
                             rsvg.setAttribute('viewBox', '12 12 40 40');
-                            rsvg.innerHTML = '<path d="M24 32 L41 32" /><path d="M34 25 L41 32 L34 39" /><path d="M35 18 L20 18 C17.8 18 16 19.8 16 22 L16 42 C16 44.2 17.8 46 20 46 L35 46" />';
+                            rsvg.innerHTML = '<path d="M24 32 L44.5 32" /><path d="M35.9 23.4 L44.5 32 L35.9 40.6" /><path d="M26.5 17.2 L21.6 17.2 C17.8 17.2 15.5 19.4 15.5 23.2 L15.5 40.8 C15.5 44.6 17.8 46.8 21.6 46.8 L26.5 46.8" />';
                         } else {
                             rsvg.setAttribute('viewBox', '12 12 40 40');
                             rsvg.innerHTML = '<path d="M36.2 16.8 C39.6 18.8 41 23.2 39.2 26.8 C37.4 30.4 33 32 29.2 30.4 C25.4 28.8 23.6 24.4 25.2 20.6 C26.4 17.6 29.4 15.6 32.8 15.4" /><path d="M19.2 48.6 C20 41.6 25 37.6 32 37.6 C39 37.6 44 41.6 44.8 48.6" />';
@@ -3654,10 +3673,11 @@
             }
 
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') {
-                    if (supabaseClient) fetchCloudState();
-                }
+                if (document.visibilityState === 'visible') fetchCloudState();
             });
+            setInterval(() => {
+                if (document.visibilityState === 'visible' && !hasPendingLocalWrite()) fetchCloudState();
+            }, 15000);
 
             function bindEvents() {
                 document.getElementById('btnRoleToggle').addEventListener('click', () => {
@@ -4133,10 +4153,8 @@
                 if (celebLayer) celebLayer.addEventListener('click', (e) => { if (e.target === celebLayer) dismissCelebration(); });
                 window.addEventListener('resize', () => { if (celebRunning) celebPrepareCanvas(); });
 
-                if (supabaseClient) {
-                    fetchCloudState();
-                    setupRealtime();
-                }
+                fetchCloudState();
+                if (supabaseClient) setupRealtime();
             }
 
 
@@ -4155,14 +4173,22 @@
                 if (!Array.isArray(state.starman.unlockedIds)) state.starman.unlockedIds = [];
             }
 
+            const STM_BUILTIN_IMG = {
+                daze:  'https://skgxcnnagfgwfrccwwrx.supabase.co/storage/v1/object/public/starman-images/fig_builtin_daze.webp',
+                smile: 'https://skgxcnnagfgwfrccwwrx.supabase.co/storage/v1/object/public/starman-images/fig_builtin_smile.webp',
+                pick:  'https://skgxcnnagfgwfrccwwrx.supabase.co/storage/v1/object/public/starman-images/fig_builtin_pick.webp'
+            };
             function getStarmanList(){
                 stmInitState();
                 if (!state) return STARMAN_LIST;
                 if (!Array.isArray(state.starman.figures) || !state.starman.figures.length){
                     state.starman.figures = STARMAN_LIST.map(function(s){
-                        return { id:s.id, name:s.name, days:s.days, img:s.img, animImg:s.animImg||null };
+                        return { id:s.id, name:s.name, days:s.days, img:STM_BUILTIN_IMG[s.id]||s.img, animImg:s.animImg||null };
                     });
                 }
+                state.starman.figures.forEach(function(f){
+                    if (STM_BUILTIN_IMG[f.id] && f.img && f.img.indexOf('data:')===0) f.img = STM_BUILTIN_IMG[f.id];
+                });
                 return state.starman.figures;
             }
 
@@ -4252,6 +4278,35 @@
                 </div>`;
             }
 
+            // 内置兜底形象：极小的内联 SVG（纯文本，非 base64 大图），完全离线也能显示轮廓，剪影/锁头效果照常生效
+            const STM_FALLBACK_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+                '<defs><radialGradient id="g" cx="40%" cy="32%"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFB443"/></radialGradient></defs>' +
+                '<path d="M30 30 l3.5 -11 3.5 11 11 3.5 -11 3.5 -3.5 11 -3.5 -11 -11 -3.5z" fill="#FFF3C4"/>' +
+                '<circle cx="60" cy="50" r="33" fill="url(#g)"/>' +
+                '<circle cx="48" cy="45" r="4.5" fill="#5A3A12"/><circle cx="72" cy="45" r="4.5" fill="#5A3A12"/>' +
+                '<path d="M50 59 q10 9 20 0" stroke="#5A3A12" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+                '<path d="M40 86 q20 -16 40 0 l7 26 H33z" fill="url(#g)"/>' +
+                '</svg>'
+            );
+            let stmFigLoadSeq = 0;
+            function stmSetFigSrc(img, item){
+                const cands = [];
+                [item.animImg, item.img, STM_FALLBACK_IMG].forEach(function(v){ if (v && cands.indexOf(v) < 0) cands.push(v); });
+                const seq = ++stmFigLoadSeq;
+                img.onerror = function(){
+                    if (seq !== stmFigLoadSeq) return; // 已被新的切换取代，忽略过期失败
+                    const cur = cands.indexOf(img.getAttribute('data-stm-src'));
+                    const next = cur + 1;
+                    if (next < cands.length){ img.setAttribute('data-stm-src', cands[next]); img.src = cands[next]; }
+                    else { img.onerror = null; } // 兜底也已失败，停止避免死循环
+                };
+                const first = cands[0] || STM_FALLBACK_IMG;
+                img.setAttribute('data-stm-src', first);
+                img.src = first;
+                img.alt = item.name;
+            }
+
             function stmUpdateFigure(anim){
                 const fig = document.getElementById('stmFigure');
                 const img = document.getElementById('stmFigImg');
@@ -4270,12 +4325,12 @@
                     img.style.opacity = '0';
                     img.style.transform = 'scale(.9)';
                     setTimeout(()=>{
-                        img.src = item.animImg || item.img; img.alt = item.name;
+                        stmSetFigSrc(img, item);
                         fig.classList.toggle('locked', !unlocked);
                         img.style.opacity = ''; img.style.transform = '';
                     }, 140);
                 } else {
-                    img.src = item.animImg || item.img; img.alt = item.name;
+                    stmSetFigSrc(img, item);
                     fig.classList.toggle('locked', !unlocked);
                     img.style.opacity = ''; img.style.transform = '';
                 }
@@ -4488,7 +4543,7 @@
             function stmOpenFigureEditor(isAdd){
                 if (!isSuperAdmin()) return;
                 const list = getStarmanList();
-                const item = isAdd ? null : list[stmCurIndex];
+                let item = isAdd ? null : list[stmCurIndex];
                 const draft = {
                     name: item ? item.name : '',
                     img: item ? (item.img||null) : null,
@@ -4576,6 +4631,11 @@
                     saveBtn.disabled = true;
                     saveBtn.textContent = '保存中…';
                     try {
+                        await fetchCloudState();
+                        if (!isAdd){
+                            const fresh = getStarmanList().filter(function(s){ return s.id === item.id; })[0];
+                            if (fresh) item = fresh;
+                        }
                         for (const key of ['img','animImg']){
                             if (pendingFiles[key]){
                                 let url = null;
