@@ -2006,20 +2006,48 @@
             let isSyncingFromCloud = false;
             let pendingLocalWrite = false;
             let pendingSince = 0;
+            let bootCloudReady = false; // 首次云端拉取完成前，任何保存都只写本地，禁止写云
+            let bootDirty = false;      // 启动阶段出现过用户改动，拉取完成后需要补推
 
             function hasPendingLocalWrite() {
                 return pendingLocalWrite && (Date.now() - pendingSince) < 10000;
             }
 
+            // 判定「真实数据」：排除系统自动生成的默认内容（默认形象、默认任务），
+            // 否则一台没有数据的新设备也会被判定为「有数据」，从而把空状态推上云端。
             function hasRealData(s){
                 if (!s) return false;
-                return !!( (s.checkins && s.checkins.length) || (s.exams && s.exams.length)
-                    || (s.starman && ((s.starman.perfectDays && s.starman.perfectDays.length) || (s.starman.figures && s.starman.figures.length)))
-                    || (s.extraTasks && s.extraTasks.length) || (s.redemptions && s.redemptions.length)
-                    || (s.shopItems && s.shopItems.length) );
+                const st = s.starman || {};
+                const customFigs = (st.figures || []).filter(function(f){ return f && f.custom; });
+                return !!(
+                    (s.checkins && s.checkins.length) ||
+                    (s.exams && s.exams.length) ||
+                    (st.perfectDays && st.perfectDays.length) ||
+                    (st.unlockedIds && st.unlockedIds.length) ||
+                    customFigs.length ||
+                    (s.extraTasks && s.extraTasks.length) ||
+                    (s.redemptions && s.redemptions.length)
+                );
+            }
+
+            // 数据丰富度评分：修订号相同时，用它判断哪份数据更完整（多的胜出）
+            function dataScore(s){
+                if (!s) return -1;
+                const st = s.starman || {};
+                let n = 0;
+                n += (s.checkins||[]).length * 3;
+                n += (s.exams||[]).length * 2;
+                n += (st.perfectDays||[]).length * 2;
+                n += (st.unlockedIds||[]).length * 2;
+                n += ((st.figures||[]).filter(function(f){ return f && f.custom; })).length * 5;
+                n += (s.tasks||[]).length * 2;
+                n += (s.redemptions||[]).length;
+                n += (s.extraTasks||[]).length;
+                return n;
             }
 
             function cloudPushState(){
+                state.__rev = Date.now(); // 每次推送都刷新修订号，供各设备判断新旧
                 const payload = { id:1, state_data: JSON.parse(JSON.stringify(state)), updated_at: new Date().toISOString() };
                 return fetch(SUPABASE_URL + '/rest/v1/app_state', {
                     method:'POST',
@@ -2027,11 +2055,8 @@
                     body: JSON.stringify(payload)
                 }).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r; });
             }
-            function saveState(localOnly) {
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-                catch (e) { if (window.showToast) showToast('本地存储已满，部分数据可能未保存'); }
-                if (localOnly) return;
-                if (isSyncingFromCloud) return;
+
+            function schedulePush() {
                 pendingLocalWrite = true;
                 pendingSince = Date.now();
                 if (saveTimeout) clearTimeout(saveTimeout);
@@ -2044,6 +2069,16 @@
                     pendingLocalWrite = false;
                     if (!ok && window.showToast) showToast('云端同步失败，请检查网络后重试');
                 }, 600);
+            }
+
+            function saveState(localOnly) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+                catch (e) { if (window.showToast) showToast('本地存储已满，部分数据可能未保存'); }
+                if (localOnly) return;
+                if (isSyncingFromCloud) return;
+                // 启动阶段（云端首次拉取未完成）只写本地，避免迁移逻辑把默认状态推上云端
+                if (!bootCloudReady) { bootDirty = true; return; }
+                schedulePush();
             }
 
             function performCleanupIfNeeded() {
@@ -2080,8 +2115,32 @@
                 return true;
             }
 
-            async function fetchCloudState() {
-                if (hasPendingLocalWrite()) return;
+            // 把云端状态应用到本地（统一入口，供拉取与实时推送复用）
+            function applyCloudState(cloud) {
+                isSyncingFromCloud = true;
+                bootDirty = false; // 已接受云端版本，启动期的本地改动无需再补推
+                state = cloud;
+                state.tasks = (state.tasks || []).map(t => {
+                    let cat = t.category;
+                    if (cat === '校内作业') cat = '校内任务';
+                    if (cat === '校外作业' || cat === '课外辅导') cat = '校外任务';
+                    let sub = t.subject || '其它';
+                    if (!t.startDate) t.startDate = t.createdDate || '2026-11-01';
+                    return { ...t, category: cat, subject: sub, endDate: t.endDate || '' };
+                });
+                if (!state.archive) state.archive = { lastCleanupMonth: '', months: {} };
+                if (!state.starman) state.starman = { perfectDays: [], unlockedIds: [] };
+                performCleanupIfNeeded();
+                stmSync();
+                stmPrevDays = stmCalcDays();
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                renderAll();
+                isSyncingFromCloud = false;
+            }
+
+            async function fetchCloudState(opts) {
+                opts = opts || {};
+                if (!opts.force && hasPendingLocalWrite()) return;
                 try {
                     let cloud = null;
                     if (supabaseClient) {
@@ -2096,35 +2155,37 @@
                         const arr = await resp.json();
                         cloud = arr && arr[0] && arr[0].state_data;
                     }
-                    const cloudHas = cloud && Object.keys(cloud).length > 0 && hasRealData(cloud);
+                    const cloudObj = (cloud && Object.keys(cloud).length > 0) ? cloud : null;
+                    const cloudHas = !!cloudObj && hasRealData(cloudObj);
                     const localHas = hasRealData(state);
+
+                    // 云端没有真实数据、本地有 → 以本地为准反推云端（空状态永不覆盖真实数据）
                     if (!cloudHas && localHas) {
                         isSyncingFromCloud = true;
                         try { await cloudPushState(); } catch (e) {}
                         isSyncingFromCloud = false;
                         return;
                     }
-                    if (cloudHas) {
-                        isSyncingFromCloud = true;
-                        state = cloud;
-                        state.tasks = (state.tasks || []).map(t => {
-                            let cat = t.category;
-                            if (cat === '校内作业') cat = '校内任务';
-                            if (cat === '校外作业' || cat === '课外辅导') cat = '校外任务';
-                            let sub = t.subject || '其它';
-                            if (!t.startDate) t.startDate = t.createdDate || '2026-11-01';
-                            return { ...t, category: cat, subject: sub, endDate: t.endDate || '' };
-                        });
-                        if (!state.archive) state.archive = { lastCleanupMonth: '', months: {} };
-                        if (!state.starman) state.starman = { perfectDays: [], unlockedIds: [] };
-                        performCleanupIfNeeded();
-                        stmSync();
-                        stmPrevDays = stmCalcDays();
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                        renderAll();
-                        isSyncingFromCloud = false;
+                    // 两端都没有真实数据 → 什么都不做
+                    if (!cloudHas) {
+                        if (bootDirty) { bootDirty = false; schedulePush(); }
+                        return;
                     }
-                } catch (error) {}
+                    // 两端都有真实数据 → 比修订号；修订号相同则比数据完整度
+                    const cRev = Number(cloudObj.__rev) || 0;
+                    const lRev = Number(state.__rev) || 0;
+                    const takeCloud = (cRev !== lRev) ? (cRev > lRev) : (dataScore(cloudObj) > dataScore(state));
+                    if (!takeCloud) {
+                        // 本地不旧于云端：若本地更完整或启动期有改动，补推一次
+                        if (dataScore(state) > dataScore(cloudObj) || bootDirty) { bootDirty = false; schedulePush(); }
+                        return;
+                    }
+                    applyCloudState(cloudObj);
+                } catch (error) {
+                } finally {
+                    bootCloudReady = true;
+                    if (bootDirty) { bootDirty = false; schedulePush(); }
+                }
             }
 
             function setupRealtime() {
@@ -2132,28 +2193,14 @@
                 supabaseClient.channel('app_state_changes').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state' }, payload => {
                     if (hasPendingLocalWrite()) return;
                     const newState = payload.new.state_data;
-                    const incomingHas = newState && Object.keys(newState).length > 0 && hasRealData(newState);
-                    if (!incomingHas && hasRealData(state)) return;
-                    if (newState && Object.keys(newState).length > 0) {
-                        isSyncingFromCloud = true;
-                        state = newState;
-                        state.tasks = (state.tasks || []).map(t => {
-                            let cat = t.category;
-                            if (cat === '校内作业') cat = '校内任务';
-                            if (cat === '校外作业' || cat === '课外辅导') cat = '校外任务';
-                            let sub = t.subject || '其它';
-                            if (!t.startDate) t.startDate = t.createdDate || '2026-11-01';
-                            return { ...t, category: cat, subject: sub, endDate: t.endDate || '' };
-                        });
-                        if (!state.archive) state.archive = { lastCleanupMonth: '', months: {} };
-                        if (!state.starman) state.starman = { perfectDays: [], unlockedIds: [] };
-                        performCleanupIfNeeded();
-                        stmSync();
-                        stmPrevDays = stmCalcDays();
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                        renderAll();
-                        setTimeout(() => { isSyncingFromCloud = false; }, 100);
-                    }
+                    if (!newState || !Object.keys(newState).length) return;
+                    // 空状态永不覆盖真实数据
+                    if (!hasRealData(newState) && hasRealData(state)) return;
+                    const cRev = Number(newState.__rev) || 0;
+                    const lRev = Number(state.__rev) || 0;
+                    if (cRev !== 0 && lRev !== 0 && cRev <= lRev) return; // 云端不比本地新，忽略
+                    if (cRev === 0 && lRev !== 0) return;                 // 云端无修订号，不覆盖有修订号的本地
+                    applyCloudState(newState);
                 }).subscribe();
             }
 
@@ -2754,6 +2801,8 @@
                     var backupBtn = document.getElementById('btnBackup');
                     if (importBtn) importBtn.classList.toggle('hidden', !isSuperAdmin());
                     if (backupBtn) backupBtn.classList.toggle('hidden', !isSuperAdmin());
+                    // 管理员登录时顺带清理一次云端无主图片（每天最多一次）
+                    if (isSuperAdmin()) setTimeout(function(){ try { stmGCImages(); } catch(e){} }, 2500);
                 }
 
                 if (isAdmin) {
@@ -3326,6 +3375,7 @@
 
             function openShopItemModal() {
                 let pendingImage = '';
+                let pendingUp = null;
                 showModal({
                     title: '新增商品',
                     contentHTML: `
@@ -3362,10 +3412,14 @@
                         if (!cost || cost <= 0) return fail('请填写正确的星值（大于 0 的整数）');
 
                         if (!state.shopItems) state.shopItems = [];
-                        state.shopItems.push({ id: uid(), name, cost, image: pendingImage, createdAt: getBeijingDateStr() });
-                        saveState();
-                        renderShopPage();
-                        showToast('商品已添加');
+                        const commit = () => {
+                            state.shopItems.push({ id: uid(), name, cost, image: pendingImage, createdAt: getBeijingDateStr() });
+                            saveState();
+                            renderShopPage();
+                            showToast('商品已添加');
+                        };
+                        // 若图片仍在上传，等它完成再落库，确保存的是云端 URL 而不是 base64
+                        if (pendingUp) pendingUp.then(commit).catch(commit); else commit();
                     }
                 });
 
@@ -3381,6 +3435,10 @@
                             openImageCropper(ev.target.result, (cropped) => {
                                 pendingImage = cropped;
                                 if (preview) preview.innerHTML = `<img src="${pendingImage}" style="width:100%;height:100%;object-fit:cover;">`;
+                                // 裁切后立即上云，state 里只存 URL；上传失败才退回 base64
+                                pendingUp = stmUploadImage(stmDataUrlToFile(cropped, 'shop.webp'))
+                                    .then(url => { if (url) pendingImage = url; })
+                                    .catch(() => {});
                             });
                         };
                         reader.readAsDataURL(file);
@@ -3400,6 +3458,8 @@
                     onConfirm: () => {
                         state.shopItems = state.shopItems.filter(i => i.id !== id);
                         selectedShopIds.delete(id);
+                        // 云端图片一并清理，避免桶里堆积无主文件
+                        if (item.image && stmIsCloudImg(item.image)) stmDeleteImageIfUnused(item.image);
                         saveState();
                         renderShopPage();
                         showToast('商品已删除');
@@ -4427,7 +4487,7 @@
             }
 
 
-            const STARMAN_START = '2026-11-28'; // 累积起算日：此日之前的打卡不计入本次累积
+            const STARMAN_START = '2026-11-28'; // 旧规则起算日：仅用于升级时识别历史已解锁项，新逻辑按各自 startDate 计时
             const STARMAN_LIST = [
                 { id:'daze',  name:'发呆星人', days:3,  img:'' },
                 { id:'smile', name:'微笑星人', days:10, img:'' },
@@ -4457,7 +4517,7 @@
                     s.box.zeroBase = formatDate(getBeijingNow());
                     s.box.pending = 0;
                     s.box.lastDue = s.box.zeroBase;
-                    try { saveState(); } catch(e){}
+                    try { saveState(true); } catch(e){} // 只写本地，启动期绝不推云
                 }
                 // 盲盒兑换商品配置（固定卡，管理员可改价≤50、可换图）
                 if (!state.shopBlindBox || typeof state.shopBlindBox !== 'object') state.shopBlindBox = { cost:1, img:'' };
@@ -4470,26 +4530,43 @@
                 if (!Array.isArray(s.dupStarLog)) s.dupStarLog = [];
                 // 已演示过解锁动画的表情 ID
                 if (!Array.isArray(s.exprSeen)) s.exprSeen = [];
-                // 形象字段补全：稳定ID已在 figures 中存在；补隐藏款/获得态/表情包
+                // ===== 解锁起算日：不再固定 11-28，每个形象/表情按「设置当天」各自计时 =====
+                const _todayStr = getBeijingDateStr();
+                if (typeof s.baseDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.baseDate)) s.baseDate = _todayStr;
+                if (!Array.isArray(s.exprUnlocked)) s.exprUnlocked = [];
+                // 一次性迁移：旧规则（28 号起算）下已解锁的形象/表情先固化，换基准后不会回锁
+                if (!s.unlockMigrated){
+                    const _legacyDays = (s.perfectDays||[]).filter(function(d){ return d >= STARMAN_START && d <= _todayStr; }).length;
+                    (s.figures||[]).forEach(function(f){
+                        if (!f) return;
+                        if (f.unlocked === true && s.unlockedIds.indexOf(f.id) === -1) s.unlockedIds.push(f.id);
+                        const _figOk = s.unlockedIds.indexOf(f.id) !== -1 || _legacyDays >= (f.days||1);
+                        if (!_figOk) return;
+                        (f.expressions||[]).forEach(function(e){
+                            if (e && e.id && _legacyDays >= (e.days||1) && s.exprUnlocked.indexOf(e.id) === -1) s.exprUnlocked.push(e.id);
+                        });
+                    });
+                    s.unlockMigrated = true;
+                }
+                // 形象字段补全：稳定ID已在 figures 中存在；补隐藏款/获得态/起算日/表情包
                 const list = Array.isArray(s.figures) ? s.figures : [];
                 list.forEach(function(f){
                     if (!f.id) f.id = 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
                     if (f.kind !== 'hidden') f.kind = 'normal';
-                    if (typeof f.unlocked !== 'boolean'){
-                        // 直接按 perfectDays 计算，避免调用 stmCalcDays() 再次触发 stmInitState() 造成无限递归
-                        const _today = getBeijingDateStr();
-                        const _days = (s.perfectDays||[]).filter(function(d){ return d >= STARMAN_START && d <= _today; }).length;
-                        f.unlocked = (s.unlockedIds||[]).indexOf(f.id) !== -1 || _days >= (f.days||1);
-                    }
+                    if (typeof f.startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(f.startDate)) f.startDate = s.baseDate;
+                    if (typeof f.unlocked !== 'boolean') f.unlocked = (s.unlockedIds||[]).indexOf(f.id) !== -1;
                     if (!Array.isArray(f.expressions) || !f.expressions.length){
                         // 迁移旧数据结构：静态图作为首个「默认」表情，动态图作为第二表情
-                        const exprs = [{ id:'ex_'+f.id+'_0', name:'默认', img:f.img||null, animImg:null, days:1 }];
-                        if (f.animImg) exprs.push({ id:'ex_'+f.id+'_1', name:'动态', img:null, animImg:f.animImg, days:Math.max(1,f.days||1) });
+                        const exprs = [{ id:'ex_'+f.id+'_0', name:'默认', img:f.img||null, animImg:null, days:1, startDate:f.startDate }];
+                        if (f.animImg) exprs.push({ id:'ex_'+f.id+'_1', name:'动态', img:null, animImg:f.animImg, days:Math.max(1,f.days||1), startDate:f.startDate });
                         f.expressions = exprs;
                     }
                     f.expressions.forEach(function(e, i){
                         if (!e.id) e.id = 'ex_'+f.id+'_'+i+'_'+Math.random().toString(36).slice(2,6);
-                        if (typeof e.days !== 'number' || e.days < 1) e.days = 1;
+                        if (typeof e.startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.startDate)) e.startDate = f.startDate || s.baseDate;
+                        // 兼容云端存成字符串的情况，不要因为类型不对就重置成 1 天（会导致表情直接解锁）
+                        const d = Math.round(Number(e.days));
+                        e.days = (isFinite(d) && d >= 1) ? d : 1;
                     });
                     if (typeof f.exprIndex !== 'number') f.exprIndex = 0;
                 });
@@ -4547,7 +4624,7 @@
                 stmInitState();
                 if (!state) return;
                 const today = getBeijingDateStr();
-                if (today < STARMAN_START) return;
+                if (today < stmBaseDate()) return;
                 const perf = state.starman.perfectDays;
                 const idx = perf.indexOf(today);
                 if (stmIsPerfectDay(today)) {
@@ -4563,7 +4640,7 @@
                 if (!state) return;
                 const today = getBeijingDateStr();
                 const perf = state.starman.perfectDays;
-                let d = STARMAN_START, guard = 0;
+                let d = stmBaseDate(), guard = 0;
                 while (d < today && guard++ < 4000){
                     if (perf.indexOf(d) === -1 && getDayCompletionStatus(d) === 'completed') perf.push(d);
                     d = shiftDateStr(d, 1);
@@ -4572,45 +4649,69 @@
                 stmSyncToday();
             }
 
-            function stmCalcDays(){
+            // 全局起算日：首次升级到「各自设置日」规则时取当天，之后固定，不再按 11-28 硬算
+            function stmBaseDate(){
+                stmInitState();
+                return (state && state.starman && state.starman.baseDate) || getBeijingDateStr();
+            }
+            // 从某一天起算的完美打卡天数（含当天）
+            function stmDaysSince(startDate){
                 stmInitState();
                 if (!state) return 0;
                 const today = getBeijingDateStr();
-                return (state.starman.perfectDays||[]).filter(d => d >= STARMAN_START && d <= today).length;
+                const from = startDate || stmBaseDate();
+                return (state.starman.perfectDays||[]).filter(function(d){ return d >= from && d <= today; }).length;
             }
+            function stmFigDays(f){ return stmDaysSince((f && f.startDate) || stmBaseDate()); }
+            function stmExprDays(f, e){ return stmDaysSince((e && e.startDate) || (f && f.startDate) || stmBaseDate()); }
+            function stmCalcDays(){ return stmDaysSince(stmBaseDate()); }
 
-            // 解锁判定：管理员恒解锁；已固化的解锁不可逆；否则按累计天数实时判定
-            function stmIsUnlocked(item, days){
+            // 解锁判定：管理员恒解锁；已固化的解锁不可逆；否则按「该形象自己的起算日」实时判定
+            function stmIsUnlocked(item){
                 if (!item) return false;
                 if (isSuperAdmin()) return true;
                 if ((state.starman.unlockedIds||[]).indexOf(item.id) !== -1) return true;
-                const d = (typeof days === 'number') ? days : stmCalcDays();
-                return d >= (item.days||1);
+                return stmFigDays(item) >= (item.days||1);
             }
 
-            // 固化解锁：把当前累计天数已达标但尚未记录的形象写入 unlockedIds（不可逆）
+            // 固化解锁：形象达标写入 unlockedIds；表情达标写入 exprUnlocked（都不可逆），返回本次新解锁的形象
             function stmSolidifyUnlocks(){
                 stmInitState();
-                if (!state) return;
-                const days = stmCalcDays();
-                getStarmanList().forEach(function(s){
-                    if (days >= (s.days||1) && state.starman.unlockedIds.indexOf(s.id) === -1)
+                if (!state) return [];
+                const newly = [];
+                const list = getStarmanList();
+                list.forEach(function(s){
+                    if (state.starman.unlockedIds.indexOf(s.id) === -1 && stmFigDays(s) >= (s.days||1)){
                         state.starman.unlockedIds.push(s.id);
+                        s.unlocked = true;
+                        newly.push(s);
+                    }
                 });
+                if (!Array.isArray(state.starman.exprUnlocked)) state.starman.exprUnlocked = [];
+                list.forEach(function(f){
+                    const figOk = state.starman.unlockedIds.indexOf(f.id) !== -1;
+                    (f.expressions||[]).forEach(function(e){
+                        if (!e || !e.id) return;
+                        if (!figOk) return;
+                        if (state.starman.exprUnlocked.indexOf(e.id) === -1 && stmExprDays(f, e) >= (e.days||1))
+                            state.starman.exprUnlocked.push(e.id);
+                    });
+                });
+                return newly;
             }
 
-            function stmDisplayIndex(days){
+            function stmDisplayIndex(){
                 let idx = -1;
-                const list = getStarmanList();
-                list.forEach((s,i)=>{ if (stmIsUnlocked(s, days)) idx = i; });
+                getStarmanList().forEach(function(s,i){ if (stmIsUnlocked(s)) idx = i; });
                 return idx;
             }
 
-            function stmNextInfo(days){
+            function stmNextInfo(f){
+                const cur = stmFigDays(f);
                 const list = getStarmanList();
                 for (let i=0;i<list.length;i++){
-                    if (days < list[i].days)
-                        return { name:list[i].name, remain:list[i].days - days };
+                    if (cur < list[i].days)
+                        return { name:list[i].name, remain:list[i].days - cur };
                 }
                 return null;
             }
@@ -4620,7 +4721,8 @@
 
             function stmRenderCard(){
                 stmInitState();
-                const days = stmCalcDays();
+                const _sel = bbGetSelected();
+                const days = _sel ? stmFigDays(_sel) : stmCalcDays();
                 return `<div class="starman-card">
                     <div class="stm-glow"></div>
                     <button class="stm-changeimg hidden" id="stmChangeImg" type="button">编辑</button>
@@ -4735,7 +4837,13 @@
             function bbExprUnlocked(f, e){
                 if (!f || !e) return false;
                 if (isSuperAdmin()) return true;
-                return stmCalcDays() >= (e.days||1);
+                // 形象本身未获得时，其所有表情一并锁定
+                const figOk = (f.unlocked === true) || stmIsUnlocked(f);
+                if (!figOk) return false;
+                // 已解锁过的表情不可逆（改天数/重计时也不会收回）
+                if ((state.starman.exprUnlocked||[]).indexOf(e.id) !== -1) return true;
+                const need = Math.max(1, Math.round(Number(e.days) || 1));
+                return stmExprDays(f, e) >= need;
             }
             function bbCurExpr(f){
                 if (!f || !f.expressions || !f.expressions.length) return null;
@@ -4772,7 +4880,8 @@
                             img.src = STM_FALLBACK_IMG;
                         } else img.onerror = null;
                     };
-                    const src = bbExprSrc(f, e);
+                    // 未解锁的表情不加载真实图，改用形象默认图做剪影，避免提前泄露
+                    const src = ok ? bbExprSrc(f, e) : (f.img || STM_FALLBACK_IMG);
                     img.setAttribute('data-stm-src', src);
                     img.src = src;
                     img.alt = f.name + (e && e.name ? (' · '+e.name) : '');
@@ -4786,23 +4895,30 @@
 
                 // 星人名称：形象正上方
                 if (nameEl) nameEl.textContent = f.name;
-                // 表情名：形象下方小字。已解锁只显示表情名本身；未解锁显示「第 N 天解锁表情」
+                const figOk = (f.unlocked === true) || stmIsUnlocked(f);
+                // 表情名：形象下方小字。已解锁只显示表情名；未解锁显示「还需 N 天」
                 if (stateEl){
-                    // 已解锁：只显示表情名本身；留空则保持空白，不填「表情」占位
-                    const label = ok ? (e ? (e.name || '') : '默认') : ('第 '+((e&&e.days)||1)+' 天解锁表情');
+                    let label;
+                    if (ok) label = (e ? (e.name || '') : '默认');
+                    else if (!figOk) label = '先解锁「'+f.name+'」';
+                    else label = ('还需 ' + Math.max(1, ((e&&e.days)||1) - stmExprDays(f,e)) + ' 天解锁表情');
                     stateEl.textContent = label;
                 }
                 const progEl = document.getElementById('stmProg');
                 if (progEl){
-                    const curDays = stmCalcDays();
-                    let nextNeed = null;
-                    exps.forEach(function(x){
-                        const d = Math.max(1, x.days||1);
-                        if (d > curDays && (nextNeed===null || d < nextNeed)) nextNeed = d;
-                    });
-                    progEl.textContent = (nextNeed===null)
-                        ? '期待更多表情'
-                        : ('还有 ' + (nextNeed - curDays) + ' 天解锁新表情');
+                    if (!figOk){
+                        progEl.textContent = '解锁该星人后开启表情';
+                    } else {
+                        let minRemain = null;
+                        exps.forEach(function(x){
+                            if (bbExprUnlocked(f, x)) return;
+                            const r = Math.max(1, (x.days||1)) - stmExprDays(f, x);
+                            if (r > 0 && (minRemain===null || r < minRemain)) minRemain = r;
+                        });
+                        progEl.textContent = (minRemain===null)
+                            ? '期待更多表情'
+                            : ('还需 ' + minRemain + ' 天解锁新表情');
+                    }
                 }
 
                 // 箭头：仅在本星人自己的表情间切换；无表情则隐藏；管理员末位为「+」新增表情
@@ -4879,27 +4995,18 @@
 
             function stmOnCheckinChange(){
                 stmSync();
-                const now = stmCalcDays();
-                const prev = (typeof stmPrevDays === 'number') ? stmPrevDays : now;
-                let hit = null;
-                const stList = getStarmanList();
-                for (let i=0;i<stList.length;i++){
-                    const s = stList[i];
-                    if (prev < s.days && now >= s.days && state.starman.unlockedIds.indexOf(s.id) === -1){
-                        hit = s; break;
-                    }
-                }
-                stmPrevDays = now;
+                // 按各自起算日重新判定，固化后返回本次新解锁的形象
+                const newly = stmSolidifyUnlocks();
+                stmPrevDays = stmCalcDays();
                 saveState();
                 if (currentView === 'stats') renderStatsPage();
-                if (hit){
-                    state.starman.unlockedIds.push(hit.id);
-                    saveState();
+                if (newly.length){
+                    const hit = newly[0];
                     stmPendingFocus = getStarmanList().indexOf(hit); // 解锁后自动聚焦该形象
-                    setTimeout(()=>stmPlayUnlock(hit, now), 460);
+                    setTimeout(()=>stmPlayUnlock(hit, stmFigDays(hit)), 460);
                 } else {
-                    // 无新形象解锁时，检测本次打卡是否解锁了新表情 → 播放简化星光动画
-                    const exHit = bbFindNewUnlockedExpr(prev, now);
+                    // 无新形象解锁时，检测是否解锁了新表情 → 播放简化星光动画
+                    const exHit = bbFindNewUnlockedExpr();
                     if (exHit) setTimeout(()=>bbPlayExprStar(exHit.expr.name), 420);
                 }
             }
@@ -4961,18 +5068,23 @@
             }
 
             /* ---------- 打卡解锁新表情：简化星光动画（去黑层、旋转两圈飞向底部统计图标） ---------- */
-            function bbFindNewUnlockedExpr(prev, now){
+            function bbFindNewUnlockedExpr(){
                 stmInitState();
                 if (!state.starman.exprSeen) state.starman.exprSeen = [];
+                if (!Array.isArray(state.starman.exprUnlocked)) state.starman.exprUnlocked = [];
                 const list = getStarmanList();
                 for (let i=0;i<list.length;i++){
                     const f = list[i];
+                    const figOk = (f.unlocked === true) || stmIsUnlocked(f);
+                    if (!figOk) continue;
                     const exps = f.expressions||[];
                     for (let j=0;j<exps.length;j++){
                         const e = exps[j];
-                        const crossed = prev < (e.days||1) && now >= (e.days||1);
+                        if (!e || !e.id) continue;
+                        const unlocked = state.starman.exprUnlocked.indexOf(e.id) !== -1
+                            || stmExprDays(f, e) >= (e.days||1);
                         const seen = state.starman.exprSeen.indexOf(e.id)!==-1;
-                        if (crossed && !seen){
+                        if (unlocked && !seen){
                             state.starman.exprSeen.push(e.id);
                             saveState(true);
                             return { expr:e, figure:f };
@@ -5016,12 +5128,15 @@
 
             function stmBootstrap(){
                 stmSync();
-                const days = stmCalcDays();
-                getStarmanList().forEach(s=>{
-                    if (days >= s.days && state.starman.unlockedIds.indexOf(s.id) === -1)
-                        state.starman.unlockedIds.push(s.id);
+                stmSolidifyUnlocks();
+                // 启动时把已解锁表情标记为「已看过」，避免每次打开网页都重播解锁动画
+                getStarmanList().forEach(function(f){
+                    (f.expressions||[]).forEach(function(e){
+                        if (e && e.id && state.starman.exprUnlocked.indexOf(e.id) !== -1 && state.starman.exprSeen.indexOf(e.id) === -1)
+                            state.starman.exprSeen.push(e.id);
+                    });
                 });
-                stmPrevDays = days;
+                stmPrevDays = stmCalcDays();
                 saveState(true); // 初始化只写本地，禁止用本地（可能为空）状态覆盖云端
             }
 
@@ -5062,6 +5177,15 @@
                     });
                 } catch (e) {}
             }
+            // 仅当 state 中已无任何引用时才删云端文件，避免删掉仍被其他表情/形象共用的图
+            function stmDeleteImageIfUnused(url){
+                if (!stmIsCloudImg(url)) return;
+                try {
+                    const name = decodeURIComponent(String(url).split('/').pop().split('?')[0]);
+                    if (JSON.stringify(state).indexOf(name) !== -1) return;
+                } catch(e) { return; }
+                stmDeleteImage(url);
+            }
             function stmFileToDataUrl(file){
                 return new Promise((resolve, reject)=>{
                     const reader = new FileReader();
@@ -5069,6 +5193,54 @@
                     reader.onerror = reject;
                     reader.readAsDataURL(file);
                 });
+            }
+            function stmDataUrlToFile(dataUrl, name){
+                const parts = String(dataUrl).split(',');
+                const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/webp';
+                const bin = atob(parts[1] || '');
+                const arr = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                return new File([arr], name || ('img_' + Date.now()), { type: mime });
+            }
+            // 清理云端无主图片：只删「云端 state 未引用 + 上传超过 24 小时」的文件，避免误删其他设备正在用的图
+            async function stmGCImages(force){
+                if (!isSuperAdmin()) return;
+                const day = getBeijingDateStr();
+                try { if (!force && localStorage.getItem('stm_gc_day') === day) return; } catch(e){}
+                try {
+                    const listRes = await fetch(STM_STORE_BASE + '/list/' + STM_BUCKET, {
+                        method:'POST',
+                        headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prefix:'', limit:1000 })
+                    });
+                    if (!listRes.ok) return;
+                    const files = await listRes.json();
+                    if (!Array.isArray(files) || !files.length) return;
+                    // 引用集合以「云端最新 state」为准，避免本地过期数据造成误删
+                    let refState = state;
+                    try {
+                        const r = await fetch(SUPABASE_URL + '/rest/v1/app_state?select=state_data&id=eq.1', {
+                            headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY }
+                        });
+                        if (r.ok) { const j = await r.json(); if (j && j[0] && j[0].state_data) refState = j[0].state_data; }
+                    } catch(e){}
+                    const refs = {};
+                    (JSON.stringify(refState).match(/starman-images\/[A-Za-z0-9._\-]+/g) || []).forEach(function(m){
+                        refs[m.split('/').pop()] = 1;
+                    });
+                    const now = Date.now();
+                    let removed = 0;
+                    for (let i = 0; i < files.length; i++){
+                        const f = files[i];
+                        if (!f || !f.name || refs[f.name]) continue;
+                        const ts = f.created_at ? Date.parse(f.created_at) : (f.updated_at ? Date.parse(f.updated_at) : 0);
+                        if (ts && (now - ts) < 3600 * 1000) continue; // 1 小时内的新文件先留观，避免删掉刚上传还没入库的图
+                        await stmDeleteImage(STM_PUB_BASE + f.name);
+                        removed++;
+                    }
+                    try { localStorage.setItem('stm_gc_day', day); } catch(e){}
+                    if (removed && window.showToast) showToast('已清理 ' + removed + ' 张未使用的云端图片');
+                } catch(e){}
             }
 
             /* ==================== 星际盲盒 · 核心功能 ==================== */
@@ -5490,7 +5662,7 @@
                                 <input id="figDays" type="range" min="1" max="60" step="1" value="${draft.days}" aria-label="解锁累计天数">
                                 <span class="fig-days-val" id="figDaysVal">${draft.days} 天</span>
                             </div>
-                            <div class="fig-days-hint">从 2026-11-28 起算，累计完美打卡满该天数即解锁（1–60 天）</div>
+                            <div class="fig-days-hint">从设置当天起算，累计完美打卡满该天数即解锁（1–60 天）。<br>改天数会自动从今天重新计时，已解锁的不会回锁。</div>
                             <div class="fig-row">
                                 <div class="fig-slot">
                                     <div class="fig-slot-title">静态图</div>
@@ -5577,16 +5749,14 @@
                                 draft[key] = url || await stmFileToDataUrl(pendingFiles[key]);
                             }
                         }
-                        if (!isAdd){
-                            for (const key of ['img','animImg']){
-                                if (stmIsCloudImg(orig[key]) && orig[key] !== draft[key]) stmDeleteImage(orig[key]);
-                            }
-                        }
                     } catch (e) { alert('图片处理失败，请重试：' + (e.message||e)); saveBtn.disabled=false; saveBtn.textContent='保存'; return; }
+                    let reTimed = false;
                     if (isAdd){
+                        const _start = getBeijingDateStr();
                         getStarmanList().push({
-                            id:'custom_'+Date.now(), name:name, days:draft.days,
-                            img:draft.img, animImg:draft.animImg, custom:true
+                            id:'custom_'+Date.now(), name:name, days:draft.days, startDate:_start,
+                            img:draft.img, animImg:draft.animImg, custom:true,
+                            expressions:[{ id:'ex_custom_'+Date.now()+'_0', name:'默认', img:draft.img, animImg:draft.animImg, days:1, startDate:_start }]
                         });
                         // 新增后按天数排序，定位到该形象的新索引
                         getStarmanList().sort(function(a,b){ return (a.days||0)-(b.days||0); });
@@ -5598,6 +5768,16 @@
                         item.days = draft.days;
                         item.img = draft.img;
                         item.animImg = draft.animImg;
+                        // 调整了解锁天数：从今天重新计时，不用再自己算之前已经累计了几天
+                        if (daysChanged){ item.startDate = getBeijingDateStr(); reTimed = true; }
+                        // 静态图与「默认表情」始终同一张，换图时同步，避免上方卡还显示旧图
+                        if (Array.isArray(item.expressions) && item.expressions.length && item.expressions[0]){
+                            if (!item.expressions[0].img || item.expressions[0].img === orig.img) item.expressions[0].img = draft.img;
+                        }
+                        // 旧图若已无任何引用，再删云端，避免误删共用图
+                        for (const key of ['img','animImg']){
+                            if (orig[key] && orig[key] !== item[key]) stmDeleteImageIfUnused(orig[key]);
+                        }
                         // 天数改小且累计已达标：立即固化解锁（不可逆）
                         if (daysChanged) stmSolidifyUnlocks();
                         stmPendingFocus = getStarmanList().findIndex(s=>s.id===item.id);
@@ -5611,8 +5791,9 @@
                     close();
                     renderStatsPage();
                     let suffix = '';
-                    if (hasCloud) suffix = ' · 已同步云端';
-                    else if ((draft.img && draft.img.indexOf('data:')===0) || (draft.animImg && draft.animImg.indexOf('data:')===0)) suffix = ' · 仅存本机';
+                    if (reTimed) suffix += ' · 从今天重新计时';
+                    if (hasCloud) suffix += ' · 已同步云端';
+                    else if ((draft.img && draft.img.indexOf('data:')===0) || (draft.animImg && draft.animImg.indexOf('data:')===0)) suffix += ' · 仅存本机';
                     showToast((isAdd ? '已新增「'+name+'」' : '已保存「'+name+'」') + suffix);
                 };
             }
@@ -5690,6 +5871,7 @@
                             bbModalSelId = nf.id;
                         } else {
                             const fresh = getStarmanList().find(x=>x.id===f.id) || f;
+                            const oldImg = fresh.img;
                             fresh.name = name;
                             fresh.kind = draft.kind;
                             if (draft.img){
@@ -5698,6 +5880,7 @@
                                 if (fresh.expressions && fresh.expressions.length){
                                     fresh.expressions[0].img = draft.img;
                                 }
+                                if (oldImg && oldImg !== draft.img) stmDeleteImageIfUnused(oldImg);
                             }
                         }
                         saveState(); close();
@@ -5717,7 +5900,7 @@
                     name: isEdit ? editExpr.name : '',
                     img: isEdit ? (editExpr.img||null) : null,
                     animImg: isEdit ? (editExpr.animImg||null) : null,
-                    days: isEdit ? (editExpr.days||1) : (stmCalcDays()+1)
+                    days: isEdit ? (editExpr.days||1) : 1
                 };
                 const pending = { img:null, animImg:null };
                 const ov = document.createElement('div');
@@ -5729,7 +5912,7 @@
                     +   '<input id="bbExName" class="fig-name-input" type="text" maxlength="20" placeholder="如：开心、睡觉" value="'+bbEsc(draft.name)+'">'
                     +   '<label class="fig-field-label">解锁累计天数</label>'
                     +   '<div class="fig-days-row"><input id="bbExDays" type="range" min="1" max="60" step="1" value="'+draft.days+'"><span class="fig-days-val" id="bbExDaysVal">'+draft.days+' 天</span></div>'
-                    +   '<div class="fig-days-hint">累计完美打卡达到该天数后解锁此表情（1–60 天）。</div>'
+                    +   '<div class="fig-days-hint">从设置当天起算，累计完美打卡满该天数后解锁（1–60 天）。<br>改天数会自动从今天重新计时，已解锁的不会回锁。</div>'
                     +   '<div class="fig-row">'
                     +     '<div class="fig-slot"><div class="fig-slot-title">静态图</div><div class="fig-preview" id="bbExStaticPrev">'+(draft.img?'<img src="'+draft.img+'" alt="">':'<span class="fig-empty">未上传</span>')+'</div><div class="fig-slot-actions"><button type="button" class="fig-mini-btn" id="bbExStaticPick">选择</button><button type="button" class="fig-mini-btn del" id="bbExStaticDel">删除</button></div><input type="file" id="bbExStaticFile" accept="image/webp,image/png,image/jpeg" class="hidden"></div>'
                     +     '<div class="fig-slot"><div class="fig-slot-title">动态图</div><div class="fig-preview" id="bbExAnimPrev">'+(draft.animImg?'<img src="'+draft.animImg+'" alt="">':'<span class="fig-empty">未上传</span>')+'</div><div class="fig-slot-actions"><button type="button" class="fig-mini-btn" id="bbExAnimPick">选择</button><button type="button" class="fig-mini-btn del" id="bbExAnimDel">删除</button></div><input type="file" id="bbExAnimFile" accept="image/webp" class="hidden"></div>'
@@ -5775,18 +5958,26 @@
                                 draft[key]=url || await stmFileToDataUrl(pending[key]);
                             }
                         }
+                        let reTimed = false;
                         if (isEdit){
                             const ex = target.expressions.find(x=>x.id===editExpr.id) || editExpr;
+                            const oldImg = ex.img, oldAnim = ex.animImg;
+                            // 调整解锁天数：从今天重新计时，不用再手算已累计天数
+                            if ((ex.days||1) !== draft.days){ ex.startDate = getBeijingDateStr(); reTimed = true; }
                             ex.name=name; ex.days=draft.days;
                             if (draft.img) ex.img=draft.img;
                             if (draft.animImg) ex.animImg=draft.animImg;
+                            // 换图后旧图若无引用，清理云端，避免桶里堆积
+                            if (oldImg && oldImg !== ex.img) stmDeleteImageIfUnused(oldImg);
+                            if (oldAnim && oldAnim !== ex.animImg) stmDeleteImageIfUnused(oldAnim);
                         } else {
                             const id='ex_'+target.id+'_'+Date.now();
-                            target.expressions.push({ id:id, name:name, img:draft.img, animImg:draft.animImg, days:draft.days });
+                            target.expressions.push({ id:id, name:name, img:draft.img, animImg:draft.animImg, days:draft.days, startDate:getBeijingDateStr() });
                             target.exprIndex = target.expressions.length-1;
                         }
+                        stmSolidifyUnlocks(); // 已达标的表情立即固化，之后改设置也不会回锁
                         saveState(); close(); bbRenderTop(false);
-                        showToast((isEdit?'已保存表情':'已新增表情')+(name?'「'+name+'」':''));
+                        showToast((isEdit?'已保存表情':'已新增表情')+(name?'「'+name+'」':'')+(reTimed?' · 从今天重新计时':''));
                     } catch(e){ btn.disabled=false; btn.textContent='保存'; alert('保存失败：'+(e.message||e)); }
                 };
             }
