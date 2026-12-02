@@ -410,7 +410,7 @@
             overflow-x: clip;
         }
         .view-page.view-leaving { position: absolute; margin: 0; z-index: 2; pointer-events: none; }
-        :root { --top-spacer-h: 13px; }
+        :root { --top-spacer-h: 52px; }
         .top-nav-spacer { height: var(--top-spacer-h); flex: 0 0 var(--top-spacer-h); background: transparent; pointer-events: none; }
         img.zoom-icon { display: inline-block; vertical-align: middle; }
 
@@ -1562,7 +1562,12 @@
         @media (min-width:700px){ .bb-cab-modal .bb-cab-grid{grid-template-columns:repeat(4,1fr)} }
         .bb-cab-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
         .bb-cab-item{border:2px solid var(--border-light);border-radius:16px;padding:8px 6px;text-align:center;cursor:pointer;
-            transition:transform .18s ease,border-color .18s ease;background:var(--bg-card)}
+            transition:transform .18s ease,border-color .18s ease;background:var(--bg-card);position:relative}
+        .bb-cab-lockbtn{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;border:0;border-radius:9px;
+            background:rgba(255,255,255,.95);color:#B8C6D2;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;
+            box-shadow:0 1px 3px rgba(20,50,80,.12)}
+        .bb-cab-lockbtn svg{width:15px;height:15px}
+        .bb-cab-lockbtn.on{color:#2A79C6;background:#E8F2FC}
         .bb-cab-item:active{transform:scale(.95)}
         .bb-cab-item.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,134,214,.14)}
         .bb-cab-item.locked{opacity:.7}
@@ -3136,7 +3141,7 @@
                             <div class="shop-item-name">盲盒兑换</div>
                             <div class="shop-item-cost"><img src="icon_star.svg">${bbShop.cost}</div>
                         </div>
-                        ${isAdmin ? `<button class="shop-item-edit" data-action="edit-blindbox" title="编辑">✎</button>` : ''}
+                        ${isSuperAdmin() ? `<button class="shop-item-edit" data-action="edit-blindbox" title="编辑">✎</button>` : ''}
                         <div class="shop-check">✓</div>
                     </div>
                 `;
@@ -3165,7 +3170,6 @@
                             </div>
                             <div style="display:flex; align-items:center; gap:10px;">
                                 <span style="color:var(--accent);">-${r.cost}</span>
-                                ${isAdmin ? `<button class="icon-btn" data-action="revoke-redeem" data-redeem-id="${r.id}" title="撤销并退回星值"><img src="icon_delete.svg" class="zoom-icon" style="width: 12px; height: 12px;"></button>` : ''}
                             </div>
                         </div>
                     `).join('');
@@ -3511,24 +3515,8 @@
             }
 
             function revokeRedeem(recordId) {
-                const rec = (state.redemptions || []).find(r => r.id === recordId);
-                if (!rec) {
-                    showToast('该记录已归档，无法撤销', false);
-                    return;
-                }
-                showModal({
-                    title: '撤销兑换',
-                    content: `撤销「${rec.name}」的兑换，${rec.cost} 星值将退回可用星值。`,
-                    confirmText: '撤销',
-                    danger: true,
-                    onConfirm: () => {
-                        state.redemptions = state.redemptions.filter(r => r.id !== recordId);
-                        saveState();
-                        renderAll();
-                        renderShopPage();
-                        showToast(`已撤销，退回 ${rec.cost} 星值`);
-                    }
-                });
+                // 兑换一旦完成即定局，任何角色都不可撤销
+                showToast('兑换记录不可撤销', false);
             }
 
             function showToast(message, isSuccess = true) {
@@ -4512,6 +4500,11 @@
                 if (typeof s.box.pending !== 'number' || s.box.pending < 0) s.box.pending = 0; // 倒计时到期获得的待开启数量（初始 0）
                 if (typeof s.box.bought !== 'number' || s.box.bought < 0) s.box.bought = 0; // 兑换购买的即时抽盒机会
                 if (typeof s.box.lastDue !== 'string') s.box.lastDue = '';
+                // 隐藏款概率（0–20%，默认 5%）
+                if (typeof s.box.hiddenRate !== 'number' || s.box.hiddenRate < 0 || s.box.hiddenRate > 20) s.box.hiddenRate = 5;
+                // 累计打卡发放：已发放到第几档（每满 cycleDays 个完美打卡日为一档）
+                if (typeof s.box.grantedTiers !== 'number' || s.box.grantedTiers < 0) s.box.grantedTiers = 0;
+                if (s.box.grantAligned !== true) s.box.grantAligned = false;
                 // 一次性迁移：盲盒机会不再初始赠送，从 0 开始；只有兑换或倒计时到期才获得
                 if (!s.box.zeroBase){
                     s.box.zeroBase = formatDate(getBeijingNow());
@@ -4555,6 +4548,7 @@
                     if (f.kind !== 'hidden') f.kind = 'normal';
                     if (typeof f.startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(f.startDate)) f.startDate = s.baseDate;
                     if (typeof f.unlocked !== 'boolean') f.unlocked = (s.unlockedIds||[]).indexOf(f.id) !== -1;
+                    if (typeof f.locked !== 'boolean') f.locked = false;
                     if (!Array.isArray(f.expressions) || !f.expressions.length){
                         // 迁移旧数据结构：静态图作为首个「默认」表情，动态图作为第二表情
                         const exprs = [{ id:'ex_'+f.id+'_0', name:'默认', img:f.img||null, animImg:null, days:1, startDate:f.startDate }];
@@ -4568,8 +4562,23 @@
                         const d = Math.round(Number(e.days));
                         e.days = (isFinite(d) && d >= 1) ? d : 1;
                     });
+                    // 默认表情固定用静态图；只有动态图时回退到该图
+                    if (f.expressions[0]){
+                        if (!f.expressions[0].img) f.expressions[0].img = f.img || f.expressions[0].animImg || null;
+                    }
                     if (typeof f.exprIndex !== 'number') f.exprIndex = 0;
                 });
+                // 一次性迁移：旧「按天数解锁」已达标或已获得的形象保留获得状态，切换规则后不回锁
+                if (!s.boxRuleMigrated){
+                    const _legacy = (s.perfectDays||[]).filter(function(d){ return d >= STARMAN_START; }).length;
+                    list.forEach(function(f){
+                        if (!f) return;
+                        if (!(f.unlocked === true || _legacy >= (f.days||1))) return;
+                        if (s.unlockedIds.indexOf(f.id) === -1) s.unlockedIds.push(f.id);
+                        f.unlocked = true;
+                    });
+                    s.boxRuleMigrated = true;
+                }
             }
             // 重复盲盒转星值：本月/今日累计
             function bbDupStarsForMonth(prefix){
@@ -4610,8 +4619,7 @@
                     if (STM_BUILTIN_IMG[f.id] && f.img && f.img.indexOf('data:')===0) f.img = STM_BUILTIN_IMG[f.id];
                     if (!f.days || f.days < 1) f.days = 1;
                 });
-                // 箭头顺序：按解锁天数升序；同天数保持录入先后（稳定排序）
-                state.starman.figures.sort(function(a,b){ return (a.days||0) - (b.days||0); });
+                // 顺序 = 录入先后（形象不再按天数解锁，保持稳定顺序）
                 return state.starman.figures;
             }
 
@@ -4649,55 +4657,49 @@
                 stmSyncToday();
             }
 
-            // 全局起算日：首次升级到「各自设置日」规则时取当天，之后固定，不再按 11-28 硬算
+            // 全局基准日（仅作兜底，不再参与解锁计算）
             function stmBaseDate(){
                 stmInitState();
                 return (state && state.starman && state.starman.baseDate) || getBeijingDateStr();
             }
-            // 从某一天起算的完美打卡天数（含当天）
+            // 累计完美打卡天数：全部历史完美打卡日（含今天）。断卡当天不计入，已累计的不清零
             function stmDaysSince(startDate){
                 stmInitState();
                 if (!state) return 0;
                 const today = getBeijingDateStr();
-                const from = startDate || stmBaseDate();
-                return (state.starman.perfectDays||[]).filter(function(d){ return d >= from && d <= today; }).length;
+                const from = startDate || '';
+                return (state.starman.perfectDays||[]).filter(function(d){ return (!from || d >= from) && d <= today; }).length;
             }
-            function stmFigDays(f){ return stmDaysSince((f && f.startDate) || stmBaseDate()); }
-            function stmExprDays(f, e){ return stmDaysSince((e && e.startDate) || (f && f.startDate) || stmBaseDate()); }
-            function stmCalcDays(){ return stmDaysSince(stmBaseDate()); }
+            function stmFigDays(f){ return stmCalcDays(); }
+            function stmExprDays(f, e){ return stmCalcDays(); }
+            function stmCalcDays(){ return stmDaysSince(''); }
 
-            // 解锁判定：管理员恒解锁；已固化的解锁不可逆；否则按「该形象自己的起算日」实时判定
+            // 形象解锁：只认盲盒获得；管理员锁定优先，锁住即视为未获得（任何自动逻辑都改不动）
             function stmIsUnlocked(item){
                 if (!item) return false;
+                if (item.locked === true) return false;
                 if (isSuperAdmin()) return true;
                 if ((state.starman.unlockedIds||[]).indexOf(item.id) !== -1) return true;
-                return stmFigDays(item) >= (item.days||1);
+                return item.unlocked === true;
             }
 
-            // 固化解锁：形象达标写入 unlockedIds；表情达标写入 exprUnlocked（都不可逆），返回本次新解锁的形象
+            // 表情固化：形象已获得 + 累计完美打卡天数达到表情阈值 → 永久解锁（不可逆）
             function stmSolidifyUnlocks(){
                 stmInitState();
                 if (!state) return [];
-                const newly = [];
-                const list = getStarmanList();
-                list.forEach(function(s){
-                    if (state.starman.unlockedIds.indexOf(s.id) === -1 && stmFigDays(s) >= (s.days||1)){
-                        state.starman.unlockedIds.push(s.id);
-                        s.unlocked = true;
-                        newly.push(s);
-                    }
-                });
                 if (!Array.isArray(state.starman.exprUnlocked)) state.starman.exprUnlocked = [];
-                list.forEach(function(f){
-                    const figOk = state.starman.unlockedIds.indexOf(f.id) !== -1;
+                const C = stmCalcDays();
+                getStarmanList().forEach(function(f){
+                    if (f.locked === true) return;
+                    const figOk = f.unlocked === true || state.starman.unlockedIds.indexOf(f.id) !== -1;
+                    if (!figOk) return;
                     (f.expressions||[]).forEach(function(e){
                         if (!e || !e.id) return;
-                        if (!figOk) return;
-                        if (state.starman.exprUnlocked.indexOf(e.id) === -1 && stmExprDays(f, e) >= (e.days||1))
+                        if (state.starman.exprUnlocked.indexOf(e.id) === -1 && C >= (e.days||1))
                             state.starman.exprUnlocked.push(e.id);
                     });
                 });
-                return newly;
+                return [];
             }
 
             function stmDisplayIndex(){
@@ -4721,8 +4723,7 @@
 
             function stmRenderCard(){
                 stmInitState();
-                const _sel = bbGetSelected();
-                const days = _sel ? stmFigDays(_sel) : stmCalcDays();
+                const days = stmCalcDays();
                 return `<div class="starman-card">
                     <div class="stm-glow"></div>
                     <button class="stm-changeimg hidden" id="stmChangeImg" type="button">编辑</button>
@@ -4754,7 +4755,7 @@
                 return `<div class="bb-cab section-wrapper" id="bbCab">
                     <div class="bb-cab-head">
                         <span>展示柜 · 盲盒形象 <b id="bbCabCount">0</b> 位</span>
-                        <button class="bb-cab-add ${isAdmin?'':'hidden'}" id="bbAddFig" type="button">+ 新增</button>
+                        <button class="bb-cab-add ${isSuperAdmin()?'':'hidden'}" id="bbAddFig" type="button">+ 新增</button>
                     </div>
                     <div class="bb-cab-tip" id="bbCabTip">点选人物，上方图鉴卡即展示该星人对应的表情包。形象名在下方修改，表情名在上方修改。</div>
                     <div class="bb-cab-grid" id="bbCabGrid"></div>
@@ -4823,7 +4824,7 @@
                 stmInitState();
                 const list = getStarmanList();
                 let f = list.find(x=>x.id === state.starman.selectedId);
-                if (!f) f = list.find(x=>x.unlocked) || list[0];
+                if (!f) f = list.find(x=>stmIsUnlocked(x)) || list[0];
                 return f || null;
             }
             function bbSetSelected(f, silent){
@@ -4832,18 +4833,17 @@
                 saveState();
                 bbRenderTop(false);
                 bbRenderCabinetGrid();
-                if (!silent) showToast('上方已切换为「'+f.name+'」的表情包');
             }
             function bbExprUnlocked(f, e){
                 if (!f || !e) return false;
-                if (isSuperAdmin()) return true;
-                // 形象本身未获得时，其所有表情一并锁定
-                const figOk = (f.unlocked === true) || stmIsUnlocked(f);
+                // 形象未获得或被管理员锁定 → 其所有表情一并锁定
+                const figOk = f.locked !== true && (f.unlocked === true || (state.starman.unlockedIds||[]).indexOf(f.id) !== -1);
                 if (!figOk) return false;
-                // 已解锁过的表情不可逆（改天数/重计时也不会收回）
+                if (isSuperAdmin()) return true;
+                // 已解锁过的表情不可逆（改天数也不会收回）
                 if ((state.starman.exprUnlocked||[]).indexOf(e.id) !== -1) return true;
                 const need = Math.max(1, Math.round(Number(e.days) || 1));
-                return stmExprDays(f, e) >= need;
+                return stmCalcDays() >= need;
             }
             function bbCurExpr(f){
                 if (!f || !f.expressions || !f.expressions.length) return null;
@@ -4895,29 +4895,27 @@
 
                 // 星人名称：形象正上方
                 if (nameEl) nameEl.textContent = f.name;
-                const figOk = (f.unlocked === true) || stmIsUnlocked(f);
+                const figOk = stmIsUnlocked(f);
                 // 表情名：形象下方小字。已解锁只显示表情名；未解锁显示「还需 N 天」
                 if (stateEl){
                     let label;
                     if (ok) label = (e ? (e.name || '') : '默认');
-                    else if (!figOk) label = '先解锁「'+f.name+'」';
-                    else label = ('还需 ' + Math.max(1, ((e&&e.days)||1) - stmExprDays(f,e)) + ' 天解锁表情');
+                    else if (!figOk) label = '未获得';
+                    else label = ('还需 ' + Math.max(1, ((e&&e.days)||1) - stmCalcDays()) + ' 天');
                     stateEl.textContent = label;
                 }
                 const progEl = document.getElementById('stmProg');
                 if (progEl){
                     if (!figOk){
-                        progEl.textContent = '解锁该星人后开启表情';
+                        progEl.textContent = '';
                     } else {
                         let minRemain = null;
                         exps.forEach(function(x){
                             if (bbExprUnlocked(f, x)) return;
-                            const r = Math.max(1, (x.days||1)) - stmExprDays(f, x);
+                            const r = Math.max(1, (x.days||1)) - stmCalcDays();
                             if (r > 0 && (minRemain===null || r < minRemain)) minRemain = r;
                         });
-                        progEl.textContent = (minRemain===null)
-                            ? '期待更多表情'
-                            : ('还需 ' + minRemain + ' 天解锁新表情');
+                        progEl.textContent = (minRemain===null) ? '' : ('还需 ' + minRemain + ' 天解锁新表情');
                     }
                 }
 
@@ -4995,20 +4993,14 @@
 
             function stmOnCheckinChange(){
                 stmSync();
-                // 按各自起算日重新判定，固化后返回本次新解锁的形象
-                const newly = stmSolidifyUnlocks();
+                // 打卡后累计天数变化：先结算表情，再检查是否满一档发盲盒
+                stmSolidifyUnlocks();
                 stmPrevDays = stmCalcDays();
+                bbGrantDueBoxes();
                 saveState();
                 if (currentView === 'stats') renderStatsPage();
-                if (newly.length){
-                    const hit = newly[0];
-                    stmPendingFocus = getStarmanList().indexOf(hit); // 解锁后自动聚焦该形象
-                    setTimeout(()=>stmPlayUnlock(hit, stmFigDays(hit)), 460);
-                } else {
-                    // 无新形象解锁时，检测是否解锁了新表情 → 播放简化星光动画
-                    const exHit = bbFindNewUnlockedExpr();
-                    if (exHit) setTimeout(()=>bbPlayExprStar(exHit.expr.name), 420);
-                }
+                const exHit = bbFindNewUnlockedExpr();
+                if (exHit) setTimeout(()=>bbPlayExprStar(exHit.expr.name), 420);
             }
 
             var stmAnimTimers = [];
@@ -5075,14 +5067,14 @@
                 const list = getStarmanList();
                 for (let i=0;i<list.length;i++){
                     const f = list[i];
-                    const figOk = (f.unlocked === true) || stmIsUnlocked(f);
+                    const figOk = stmIsUnlocked(f);
                     if (!figOk) continue;
                     const exps = f.expressions||[];
                     for (let j=0;j<exps.length;j++){
                         const e = exps[j];
                         if (!e || !e.id) continue;
                         const unlocked = state.starman.exprUnlocked.indexOf(e.id) !== -1
-                            || stmExprDays(f, e) >= (e.days||1);
+                            || stmCalcDays() >= (e.days||1);
                         const seen = state.starman.exprSeen.indexOf(e.id)!==-1;
                         if (unlocked && !seen){
                             state.starman.exprSeen.push(e.id);
@@ -5323,8 +5315,8 @@
                 const cnt = document.getElementById('bbCabCount');
                 if (cnt) cnt.textContent = list.length;
                 grid.innerHTML = list.map(function(f){
-                    const obtained = !!f.unlocked;
-                    // 管理员不受剪影/虚化限制，未获得也直接显示真实图与名字
+                    const obtained = stmIsUnlocked(f);
+                    // 管理员不受剪影限制，未获得也直接显示真实图与名字
                     const visible = obtained || isAdmin;
                     const selected = !!(selId && selId === f.id);
                     const kindCls = f.kind==='hidden' ? ' bb-hidden' : '';
@@ -5332,7 +5324,13 @@
                     const inner = visible
                         ? '<img src="'+bbFigSrc(f)+'" alt="" loading="lazy">'
                         : '<img src="'+bbFigSrc(f)+'" alt="" class="bb-lockimg"><span class="bb-cab-lock">未获得</span>';
+                    const lockBtn = isAdmin
+                        ? '<button class="bb-cab-lockbtn'+(f.locked?' on':'')+'" data-lock-id="'+bbEsc(f.id)+'" type="button" aria-label="锁定切换">'
+                          + '<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="10.5" width="12" height="10" rx="2.4" fill="currentColor"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5" stroke="currentColor" stroke-width="2" fill="none"/></svg>'
+                          + '</button>'
+                        : '';
                     return '<div class="bb-cab-item'+(selected?' selected':'')+(visible?'':' locked')+kindCls+'" data-id="'+bbEsc(f.id)+'">'
+                        + lockBtn
                         + '<div class="bb-cab-thumb">'+inner+'</div>'
                         + '<div class="bb-cab-name">'+(visible?bbEsc(f.name):'？？？')+'</div>'
                         + '<div class="bb-cab-kind">'+(f.kind==='hidden'?'隐藏款':'普通款')+'</div>'
@@ -5342,48 +5340,59 @@
                     el.onclick = function(){
                         const f = list.find(x=>x.id === el.dataset.id);
                         if (!f) return;
-                        if (!f.unlocked && !isAdmin){ showToast('该形象尚未获得，去开启星际盲盒吧'); return; }
+                        if (!stmIsUnlocked(f) && !isAdmin){ showToast('该形象尚未获得，去开启星际盲盒吧'); return; }
                         bbModalSelId = f.id; // 单击只选中高亮，切换由底部「切换」确认
+                        bbRenderCabinetGrid();
+                    };
+                });
+                Array.prototype.forEach.call(grid.querySelectorAll('.bb-cab-lockbtn'), function(btn){
+                    btn.onclick = function(ev){
+                        ev.stopPropagation();
+                        const f = list.find(x=>x.id === btn.dataset.lockId);
+                        if (!f) return;
+                        const owned = f.unlocked === true || (state.starman.unlockedIds||[]).indexOf(f.id) !== -1;
+                        if (f.locked === true || !owned){
+                            // 解锁：未获得的可直接解锁，锁住的也回到已获得
+                            f.locked = false;
+                            f.unlocked = true;
+                            if ((state.starman.unlockedIds||[]).indexOf(f.id) === -1) state.starman.unlockedIds.push(f.id);
+                        } else {
+                            f.locked = true;
+                        }
+                        saveState();
+                        bbRenderTop(false);
                         bbRenderCabinetGrid();
                     };
                 });
             }
 
-            // ---------- 盲盒舱：倒计时与开启 ----------
+            // ---------- 盲盒舱：按累计完美打卡天数发放 ----------
             function bbCalcDue(){
                 stmInitState();
                 const cycle = Math.max(1, state.starman.box.cycleDays||7);
-                const bj = getBeijingNow();
-                const today0 = new Date(bj.getFullYear(), bj.getMonth(), bj.getDate());
-                // 锚点：上次交汇日期；缺省设为今天，首次打开从今天开始计时
-                let anchor = state.starman.box.lastDue;
-                if (!anchor){
-                    // 首次：以今天为锚点，第 N 天 12:00 到期后才获得 1 个盲盒
-                    anchor = formatDate(today0);
-                    state.starman.box.lastDue = anchor;
-                    saveState(true);
-                }
-                const ad = new Date(anchor+'T00:00:00');
-                const due = new Date(ad); due.setDate(due.getDate()+cycle); due.setHours(12,0,0,0); // 第 N 天 12:00 到期
-                const start = new Date(due); start.setDate(start.getDate()-1); start.setHours(0,0,0,0); // 前一日 00:00 开始倒计时
-                return { due:due, start:start, cycle:cycle, anchor:anchor };
+                const C = stmCalcDays();
+                const done = C % cycle;
+                const remain = done === 0 ? cycle : cycle - done;
+                return { cycle: cycle, total: C, done: done, remain: remain };
             }
-            // 倒计时到期：每个周期自动 +1 个待开启盲盒（可累积，按北京时间）
+            // 累计满一档就发 1 个待开启盲盒（可累积，不封顶）
             function bbGrantDueBoxes(){
                 stmInitState();
                 const box = state.starman.box;
                 const cycle = Math.max(1, box.cycleDays||7);
-                if (!box.lastDue) return;
-                let changed = false, guard = 0;
-                while (guard++ < 400){
-                    const ad = new Date(box.lastDue+'T00:00:00');
-                    const due = new Date(ad); due.setDate(due.getDate()+cycle); due.setHours(12,0,0,0);
-                    if (due.getTime() > getBeijingNow().getTime()) break;
-                    box.pending = (box.pending||0) + 1;
-                    box.lastDue = formatDate(due);
-                    changed = true;
+                const tiers = Math.floor(stmCalcDays() / cycle);
+                if (!box.grantAligned){
+                    // 首次/升级：对齐当前档位，不补发历史
+                    box.grantedTiers = Math.max(box.grantedTiers||0, tiers);
+                    box.grantAligned = true;
+                    saveState();
+                    return;
                 }
-                if (changed) saveState(true);
+                if (tiers > (box.grantedTiers||0)){
+                    box.pending = (box.pending||0) + (tiers - box.grantedTiers);
+                    box.grantedTiers = tiers;
+                    saveState();
+                }
             }
             function bbFmt(sec){
                 sec = Math.max(0, sec|0);
@@ -5398,15 +5407,13 @@
                 const badge = document.getElementById('stmPodBadge');
                 const pod = document.getElementById('stmPod');
                 if (!zone) return;
-                bbGrantDueBoxes(); // 倒计时到期自动 +1
+                bbGrantDueBoxes(); // 累计达标自动发放
                 stmInitState();
                 const pending = state.starman.box.pending||0;
                 const bought = state.starman.box.bought||0;
                 const avail = pending + bought;
                 const c = bbCalcDue();
-                const bj = getBeijingNow();
-                const remain = Math.floor((c.due - bj)/1000);
-                let ready = avail > 0;
+                const ready = avail > 0;
                 zone.classList.toggle('ready', ready);
                 if (badge){
                     badge.textContent = avail;
@@ -5414,10 +5421,7 @@
                 }
                 if (cap){
                     if (avail > 0) cap.textContent = '可开启 ' + avail + ' 次';
-                    else if (remain > 86400){
-                        const days = Math.ceil(remain/86400);
-                        cap.textContent = '距下一次星轨交汇还有 '+days+' 天';
-                    } else cap.textContent = '距下一次星轨交汇还有 '+bbFmt(Math.max(0, remain));
+                    else cap.textContent = '还差 ' + c.remain + ' 个完美打卡日';
                 }
                 if (pod) pod.classList.toggle('disabled', avail<=0);
             }
@@ -5437,26 +5441,35 @@
             function bbOpenBoxSettingDialog(){
                 if (!isSuperAdmin()) return;
                 const cur = Math.max(1, state.starman.box.cycleDays||7);
+                const hr = (typeof state.starman.box.hiddenRate === 'number') ? state.starman.box.hiddenRate : 5;
                 showModal({
-                    title: '设置盲盒获得天数',
-                    contentHTML: '<label>下一个盲盒获得天数</label>'
+                    title: '盲盒设置',
+                    contentHTML: '<label>每累计多少个完美打卡日送 1 个盲盒</label>'
                         + '<input id="bbCycleDays" type="number" min="1" max="60" value="'+cur+'">'
-                        + '<p style="font-size:12px;color:var(--text-sub);font-weight:600;margin-top:8px;line-height:1.5">设置后，下一个盲盒将在该天数到期日 12:00（北京时间）开启，倒计时同步重置。</p>',
+                        + '<label style="margin-top:12px">隐藏款概率（%）</label>'
+                        + '<input id="bbHiddenRate" type="number" min="0" max="20" value="'+hr+'">',
                     confirmText: '保存',
                     onConfirm: ()=>{
                         const el = document.getElementById('bbCycleDays');
                         const v = Math.max(1, Math.min(60, parseInt((el && el.value) || '', 10) || cur));
-                        state.starman.box.cycleDays = v;
-                        state.starman.box.lastDue = formatDate(getBeijingNow());
-                        saveState(true);
+                        const hrEl = document.getElementById('bbHiddenRate');
+                        const h = Math.max(0, Math.min(20, parseInt((hrEl && hrEl.value) || '', 10) || 0));
+                        const box = state.starman.box;
+                        box.cycleDays = v;
+                        box.hiddenRate = h;
+                        const t = Math.floor(stmCalcDays() / v);
+                        if (t > (box.grantedTiers||0)) box.pending = (box.pending||0) + (t - box.grantedTiers);
+                        box.grantedTiers = Math.max(box.grantedTiers||0, t);
+                        box.grantAligned = true;
+                        saveState();
                         bbRenderPod();
-                        showToast('已设置：'+v+' 天获得一个盲盒');
+                        if (currentView === 'stats') renderStatsPage();
                     }
                 });
             }
-            /* ---------- 盲盒兑换：管理员编辑单价（1–50）与封面图 ---------- */
+            /* ---------- 盲盒兑换：仅管理员可编辑单价（1–50）与封面图 ---------- */
             function bbOpenBlindBoxShopDialog(){
-                if (!(currentRole === 'admin' && isAdminAuthenticated)) return;
+                if (!isSuperAdmin()) return;
                 const cfg = getBlindBoxShop();
                 const root = document.getElementById('modalRoot');
                 if (!root) return;
@@ -5541,26 +5554,55 @@
                     burst.appendChild(s);
                 }
             }
+            let bbOpening = false;
             function bbPlayOpen(){
                 stmInitState();
+                if (bbOpening) return;
+                const box = state.starman.box;
+                if (((box.pending||0) + (box.bought||0)) <= 0){ showToast('暂无可开启的盲盒'); return; }
+                bbOpening = true;
                 bbClearOpenTimers();
                 const list = getStarmanList();
                 const hiddenPool = list.filter(f=>f.kind==='hidden');
                 const normalPool = list.filter(f=>f.kind!=='hidden');
-                const isHidden = hiddenPool.length>0 && Math.random()<0.05;
+                // 有隐藏款时按设定概率进隐藏池；否则全走普通款
+                const hiddenRate = Math.max(0, Math.min(20, (typeof box.hiddenRate === 'number' ? box.hiddenRate : 5))) / 100;
+                const isHidden = hiddenPool.length>0 && hiddenRate>0 && Math.random()<hiddenRate;
                 const pool = isHidden ? hiddenPool : (normalPool.length?normalPool:list);
-                if (!pool.length){ showToast('请先新增盲盒形象'); return; }
-                const f = pool[Math.floor(Math.random()*pool.length)];
-                const isDup = !!f.unlocked;
-
-                // 消耗 1 个盲盒：优先消耗购买机会，保留倒计时获得的机会
-                if ((state.starman.box.bought||0) > 0){
-                    state.starman.box.bought = state.starman.box.bought - 1;
+                if (!pool.length){ bbOpening = false; showToast('请先新增盲盒形象'); return; }
+                // 普通款：未获得权重 2，已获得权重 1；隐藏款内部均分
+                let f = null;
+                if (!isHidden){
+                    const weights = pool.map(function(x){ return stmIsUnlocked(x) ? 1 : 2; });
+                    const total = weights.reduce(function(a,b){ return a+b; }, 0);
+                    let r = Math.random() * total;
+                    for (let i=0;i<pool.length;i++){
+                        r -= weights[i];
+                        if (r <= 0){ f = pool[i]; break; }
+                    }
+                    if (!f) f = pool[pool.length-1];
                 } else {
-                    state.starman.box.pending = Math.max(0, (state.starman.box.pending||0)-1);
+                    f = pool[Math.floor(Math.random()*pool.length)];
+                }
+                const wasOwned = (f.unlocked === true) || ((state.starman.unlockedIds||[]).indexOf(f.id) !== -1);
+                const isDup = wasOwned;
+
+                // 消耗 1 个盲盒：先扣累计天数送的，再扣兑换来的
+                if ((box.pending||0) > 0) box.pending = box.pending - 1;
+                else box.bought = Math.max(0, (box.bought||0) - 1);
+
+                // 抽中即结算，无人工确认、无法干预
+                if (isDup){
+                    if (!Array.isArray(state.starman.dupStarLog)) state.starman.dupStarLog = [];
+                    state.starman.dupStarLog.push({ date:getBeijingDateStr(), value:1, at:Date.now() });
+                } else {
+                    f.unlocked = true;
+                    f.locked = false;
+                    if ((state.starman.unlockedIds||[]).indexOf(f.id) === -1) state.starman.unlockedIds.push(f.id);
+                    stmSolidifyUnlocks();
                 }
                 saveState();
-                bbRenderPod();
+                if (currentView === 'stats') renderStatsPage();
 
                 // 构建开盒层
                 let layer = document.getElementById('bbOpenLayer');
@@ -5579,13 +5621,12 @@
                     +     '<img class="bb-reveal-img" id="bbRevealImg" src="'+bbFigSrc(f)+'" alt="访客">'
                     +     '<div class="bb-reveal-name" id="bbRevealName">'+bbEsc(f.name)+'</div>'
                     +     '<div class="bb-idcard">'
-                    +       '<div class="bb-id-top"><span class="bb-id-no">'+bbEsc(f.no||('No.'+(getStarmanList().indexOf(f)+1)))+'</span><span class="bb-id-kind'+(isHidden?' hidden-kind':'')+'">'+(isHidden?'隐藏款':'普通款')+'</span></div>'
-                    +       '<div class="bb-id-name" id="bbIdName">'+bbEsc(f.name)+' · 限定</div>'
-                    +       '<div class="bb-id-meta" id="bbIdMeta">'+(isDup?'已存在 · 转换为 1 星值':'来自'+bbEsc(f.name)+'星系 · 星际访客')+'</div>'
+                    +       '<div class="bb-id-top"><span class="bb-id-no">'+bbEsc(f.no||('No.'+(list.indexOf(f)+1)))+'</span><span class="bb-id-kind'+(isHidden?' hidden-kind':'')+'">'+(isHidden?'隐藏款':'普通款')+'</span></div>'
+                    +       '<div class="bb-id-name" id="bbIdName">'+bbEsc(f.name)+'</div>'
+                    +       '<div class="bb-id-meta" id="bbIdMeta">'+(isDup?'已拥有 · 已转 1 星值':'已收入图鉴')+'</div>'
                     +     '</div>'
                     +     '<div class="bb-reveal-actions">'
-                    +       '<button class="bb-btn-collect" id="bbCollect" type="button">'+(isDup?'领取 1 星值':'收入图鉴')+'</button>'
-                    +       '<button class="bb-btn-again" id="bbAgain" type="button">再抽一次</button>'
+                    +       '<button class="bb-btn-collect" id="bbDone" type="button">关闭</button>'
                     +     '</div>'
                     +   '</div>'
                     + '</div>';
@@ -5595,11 +5636,8 @@
                 layer.classList.add('showing');
 
                 document.getElementById('bbSkip').onclick = ()=>bbSkipOpen();
-                document.getElementById('bbCollect').onclick = ()=>bbFinishDraw(f, isDup);
-                document.getElementById('bbAgain').onclick = ()=>{
-                    if (((state.starman.box.pending||0)+(state.starman.box.bought||0))<=0){ showToast('暂无待开启的盲盒'); return; }
-                    bbCloseOpen(); setTimeout(bbPlayOpen, 240);
-                };
+                document.getElementById('bbDone').onclick = ()=>{ bbCloseOpen(); };
+                layer.onclick = function(e){ if (e.target === layer) bbCloseOpen(); };
 
                 bbOpenTimers.push(setTimeout(()=>layer.classList.add('step-charge'), 420));
                 bbOpenTimers.push(setTimeout(()=>layer.classList.add('step-burst'), 1650));
@@ -5612,25 +5650,11 @@
             }
             function bbCloseOpen(){
                 bbClearOpenTimers();
+                bbOpening = false;
                 const layer=document.getElementById('bbOpenLayer');
                 if (layer) layer.classList.remove('showing','step-charge','step-burst','step-reveal');
-            }
-            function bbFinishDraw(f, isDup){
-                if (isDup){
-                    // 重复款：转换为 1 星值，计入本月额外奖励
-                    bbAddDupStar();
-                    bbCloseOpen();
-                    if (currentView==='stats') renderStatsPage();
-                    showToast('已存在「'+f.name+'」，转换为 1 星值 · 已计入本月额外奖励');
-                } else {
-                    f.unlocked = true;
-                    if ((state.starman.unlockedIds||[]).indexOf(f.id)===-1) state.starman.unlockedIds.push(f.id);
-                    saveState();
-                    bbCloseOpen();
-                    bbSetSelected(f, true);
-                    if (currentView==='stats') renderStatsPage();
-                    showToast('已收入图鉴：'+f.name);
-                }
+                bbRenderPod();
+                if (currentView === 'stats') renderStatsPage();
             }
 
             function stmOpenFigureEditor(isAdd){
@@ -5657,12 +5681,6 @@
                         <div class="fig-editor-body">
                             <label class="fig-field-label">星星人名称</label>
                             <input id="figName" class="fig-name-input" type="text" maxlength="20" placeholder="输入名称" value="${esc(draft.name)}">
-                            <label class="fig-field-label">解锁累计天数</label>
-                            <div class="fig-days-row">
-                                <input id="figDays" type="range" min="1" max="60" step="1" value="${draft.days}" aria-label="解锁累计天数">
-                                <span class="fig-days-val" id="figDaysVal">${draft.days} 天</span>
-                            </div>
-                            <div class="fig-days-hint">从设置当天起算，累计完美打卡满该天数即解锁（1–60 天）。<br>改天数会自动从今天重新计时，已解锁的不会回锁。</div>
                             <div class="fig-row">
                                 <div class="fig-slot">
                                     <div class="fig-slot-title">静态图</div>
@@ -5699,12 +5717,6 @@
                 };
                 renderPrev('figStaticPrev', draft.img);
                 renderPrev('figAnimPrev', draft.animImg);
-                const daysEl = overlay.querySelector('#figDays');
-                const daysValEl = overlay.querySelector('#figDaysVal');
-                if (daysEl) daysEl.addEventListener('input', ()=>{
-                    draft.days = parseInt(daysEl.value,10) || 1;
-                    if (daysValEl) daysValEl.textContent = draft.days + ' 天';
-                });
                 const bindPick = (pickId, fileId, key, max)=>{
                     const pick = overlay.querySelector('#'+pickId);
                     const fileEl = overlay.querySelector('#'+fileId);
@@ -5750,27 +5762,20 @@
                             }
                         }
                     } catch (e) { alert('图片处理失败，请重试：' + (e.message||e)); saveBtn.disabled=false; saveBtn.textContent='保存'; return; }
-                    let reTimed = false;
                     if (isAdd){
                         const _start = getBeijingDateStr();
+                        const _id = 'custom_'+Date.now();
                         getStarmanList().push({
-                            id:'custom_'+Date.now(), name:name, days:draft.days, startDate:_start,
+                            id:_id, name:name, days:1, startDate:_start,
                             img:draft.img, animImg:draft.animImg, custom:true,
-                            expressions:[{ id:'ex_custom_'+Date.now()+'_0', name:'默认', img:draft.img, animImg:draft.animImg, days:1, startDate:_start }]
+                            expressions:[{ id:'ex_'+_id+'_0', name:'默认', img:draft.img, animImg:null, days:1, startDate:_start }]
                         });
-                        // 新增后按天数排序，定位到该形象的新索引
-                        getStarmanList().sort(function(a,b){ return (a.days||0)-(b.days||0); });
-                        stmPendingFocus = getStarmanList().findIndex(s=>s.name===name && s.days===draft.days);
-                        if (stmPendingFocus < 0) stmPendingFocus = getStarmanList().length - 1;
+                        stmPendingFocus = getStarmanList().findIndex(s=>s.id===_id);
                     } else {
-                        const daysChanged = item.days !== draft.days;
                         item.name = name;
-                        item.days = draft.days;
                         item.img = draft.img;
                         item.animImg = draft.animImg;
-                        // 调整了解锁天数：从今天重新计时，不用再自己算之前已经累计了几天
-                        if (daysChanged){ item.startDate = getBeijingDateStr(); reTimed = true; }
-                        // 静态图与「默认表情」始终同一张，换图时同步，避免上方卡还显示旧图
+                        // 静态图与「默认表情」始终同一张
                         if (Array.isArray(item.expressions) && item.expressions.length && item.expressions[0]){
                             if (!item.expressions[0].img || item.expressions[0].img === orig.img) item.expressions[0].img = draft.img;
                         }
@@ -5778,23 +5783,14 @@
                         for (const key of ['img','animImg']){
                             if (orig[key] && orig[key] !== item[key]) stmDeleteImageIfUnused(orig[key]);
                         }
-                        // 天数改小且累计已达标：立即固化解锁（不可逆）
-                        if (daysChanged) stmSolidifyUnlocks();
                         stmPendingFocus = getStarmanList().findIndex(s=>s.id===item.id);
                         if (stmPendingFocus < 0) stmPendingFocus = stmCurIndex;
                     }
-                    // 统一按天数升序，保持箭头顺序；同天数稳定保持录入先后
-                    getStarmanList().sort(function(a,b){ return (a.days||0)-(b.days||0); });
                     stmSolidifyUnlocks();
-                    const hasCloud = (draft.img && stmIsCloudImg(draft.img)) || (draft.animImg && stmIsCloudImg(draft.animImg));
                     saveState();
                     close();
                     renderStatsPage();
-                    let suffix = '';
-                    if (reTimed) suffix += ' · 从今天重新计时';
-                    if (hasCloud) suffix += ' · 已同步云端';
-                    else if ((draft.img && draft.img.indexOf('data:')===0) || (draft.animImg && draft.animImg.indexOf('data:')===0)) suffix += ' · 仅存本机';
-                    showToast((isAdd ? '已新增「'+name+'」' : '已保存「'+name+'」') + suffix);
+                    showToast(isAdd ? ('已新增「'+name+'」') : ('已保存「'+name+'」'));
                 };
             }
 
@@ -5818,12 +5814,12 @@
                     +   '<input id="bbFigName" class="fig-name-input" type="text" maxlength="20" placeholder="输入形象名称" value="'+bbEsc(draft.name)+'">'
                     +   '<label class="fig-field-label">款式</label>'
                     +   '<div class="bb-kind-seg"><button type="button" data-kind="normal" class="'+(draft.kind==='normal'?'active':'')+'">普通款</button><button type="button" data-kind="hidden" class="'+(draft.kind==='hidden'?'active':'')+'">隐藏款</button></div>'
-                    +   '<div class="fig-days-hint">隐藏款抽中概率约 5%，普通款共享 95%。</div>'
+                    +   '<div class="fig-days-hint">隐藏款约 5%，其余为普通款。</div>'
                     +   '<label class="fig-field-label">静态形象图</label>'
                     +   '<div class="fig-preview" id="bbFigPrev">'+(draft.img?'<img src="'+draft.img+'" alt="">':'<span class="fig-empty">未上传</span>')+'</div>'
                     +   '<div class="fig-slot-actions" style="justify-content:flex-start"><button type="button" class="fig-mini-btn" id="bbFigPick">选择图片</button></div>'
                     +   '<input type="file" id="bbFigFile" accept="image/webp,image/png,image/jpeg" class="hidden">'
-                    +   '<div class="fig-tip">该静态图即为此形象的默认表情，同时展示在下方展示柜。首次上传建议用静态图，之后可在上方补表情。</div>'
+                    +   '<div class="fig-tip">该图同时作为默认表情。</div>'
                     + '</div>'
                     + '<div class="modal-actions"><button class="btn-cancel" id="bbFigCancel">取消</button><button class="btn-confirm" id="bbFigSave">保存</button></div>'
                     + '</div>';
@@ -5912,7 +5908,7 @@
                     +   '<input id="bbExName" class="fig-name-input" type="text" maxlength="20" placeholder="如：开心、睡觉" value="'+bbEsc(draft.name)+'">'
                     +   '<label class="fig-field-label">解锁累计天数</label>'
                     +   '<div class="fig-days-row"><input id="bbExDays" type="range" min="1" max="60" step="1" value="'+draft.days+'"><span class="fig-days-val" id="bbExDaysVal">'+draft.days+' 天</span></div>'
-                    +   '<div class="fig-days-hint">从设置当天起算，累计完美打卡满该天数后解锁（1–60 天）。<br>改天数会自动从今天重新计时，已解锁的不会回锁。</div>'
+                    +   '<div class="fig-days-hint">累计完美打卡满该天数后解锁（1–60 天）。</div>'
                     +   '<div class="fig-row">'
                     +     '<div class="fig-slot"><div class="fig-slot-title">静态图</div><div class="fig-preview" id="bbExStaticPrev">'+(draft.img?'<img src="'+draft.img+'" alt="">':'<span class="fig-empty">未上传</span>')+'</div><div class="fig-slot-actions"><button type="button" class="fig-mini-btn" id="bbExStaticPick">选择</button><button type="button" class="fig-mini-btn del" id="bbExStaticDel">删除</button></div><input type="file" id="bbExStaticFile" accept="image/webp,image/png,image/jpeg" class="hidden"></div>'
                     +     '<div class="fig-slot"><div class="fig-slot-title">动态图</div><div class="fig-preview" id="bbExAnimPrev">'+(draft.animImg?'<img src="'+draft.animImg+'" alt="">':'<span class="fig-empty">未上传</span>')+'</div><div class="fig-slot-actions"><button type="button" class="fig-mini-btn" id="bbExAnimPick">选择</button><button type="button" class="fig-mini-btn del" id="bbExAnimDel">删除</button></div><input type="file" id="bbExAnimFile" accept="image/webp" class="hidden"></div>'
@@ -5958,12 +5954,9 @@
                                 draft[key]=url || await stmFileToDataUrl(pending[key]);
                             }
                         }
-                        let reTimed = false;
                         if (isEdit){
                             const ex = target.expressions.find(x=>x.id===editExpr.id) || editExpr;
                             const oldImg = ex.img, oldAnim = ex.animImg;
-                            // 调整解锁天数：从今天重新计时，不用再手算已累计天数
-                            if ((ex.days||1) !== draft.days){ ex.startDate = getBeijingDateStr(); reTimed = true; }
                             ex.name=name; ex.days=draft.days;
                             if (draft.img) ex.img=draft.img;
                             if (draft.animImg) ex.animImg=draft.animImg;
@@ -5972,12 +5965,12 @@
                             if (oldAnim && oldAnim !== ex.animImg) stmDeleteImageIfUnused(oldAnim);
                         } else {
                             const id='ex_'+target.id+'_'+Date.now();
-                            target.expressions.push({ id:id, name:name, img:draft.img, animImg:draft.animImg, days:draft.days, startDate:getBeijingDateStr() });
+                            target.expressions.push({ id:id, name:name, img:draft.img, animImg:draft.animImg, days:draft.days });
                             target.exprIndex = target.expressions.length-1;
                         }
                         stmSolidifyUnlocks(); // 已达标的表情立即固化，之后改设置也不会回锁
                         saveState(); close(); bbRenderTop(false);
-                        showToast((isEdit?'已保存表情':'已新增表情')+(name?'「'+name+'」':'')+(reTimed?' · 从今天重新计时':''));
+                        showToast((isEdit?'已保存表情':'已新增表情')+(name?'「'+name+'」':''));
                     } catch(e){ btn.disabled=false; btn.textContent='保存'; alert('保存失败：'+(e.message||e)); }
                 };
             }
