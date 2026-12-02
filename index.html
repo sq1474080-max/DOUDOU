@@ -921,6 +921,15 @@
             cursor: pointer; display: flex; align-items: center; justify-content: center;
             flex-shrink: 0;
         }
+        .shop-item-edit {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--border-light);
+            background: #eaf4ff; color: var(--accent);
+            font-size: 15px; font-weight: 900; line-height: 1;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
         .shop-item-err {
             display: none; color: #e46a6a; font-size: 13px; font-weight: 800;
             text-align: center; margin-bottom: 10px;
@@ -1428,9 +1437,15 @@
             #statsPageContent {
                 display: grid !important;
                 grid-template-columns: 6fr 4fr !important; /* 扣除横向间距后按 60% / 40% 分配 */
+                grid-template-rows: max-content 1fr !important;
+                grid-template-areas: "card stats" "pod stats" !important;
                 gap: var(--h-gap) !important; /* 横屏横向间距标准，与主页/商店一致 */
                 align-items: start !important;
             }
+            /* 第一列：表情馆在上、盲盒舱在下；第二列：星值统计 + 本月明细跨两行 */
+            #statsPageContent .starman-card { grid-area: card; }
+            #statsPageContent .bb-pod-section { grid-area: pod; margin: 0 !important; }
+            #statsPageContent .stats-layout { grid-area: stats; }
             /* 第二列：星值统计 + 本月明细 同列同宽、铺满对齐、上下排列 */
             #statsPageContent .stats-layout {
                 display: flex !important;
@@ -1455,6 +1470,184 @@
             #statsPageContent .starman-card .stm-lock-tag { transform:none !important; vertical-align:middle; }
             #statsPageContent .starman-card .stm-state { min-height: 0 !important; }
         }
+
+        /* ==================== 星际盲盒 UI ==================== */
+        /* 星星人卡：恢复原左右布局，形象完整呈现 */
+        .starman-card .bb-figure-name{
+            position:relative;z-index:6;max-width:100%;white-space:normal;word-break:break-all;
+            font-size:36px;font-weight:900;letter-spacing:.01em;line-height:1.06;text-align:left;
+            text-shadow:0 2px 8px rgba(11,52,92,.32);margin-bottom:2px
+        }
+        .starman-card .stm-figure{margin-top:0}
+        .starman-card .stm-figure-img{animation:bbFigFloat 4s ease-in-out infinite}
+        @keyframes bbFigFloat{0%,100%{transform:translateY(2px)}50%{transform:translateY(-4px)}}
+        .starman-card .stm-arrow.prev{left:-6px}
+        .starman-card .stm-arrow.next{right:-6px}
+        .starman-card .stm-arrow.stm-add{font-size:34px;font-weight:800}
+        .starman-card .stm-state{font-size:13px;font-weight:900;line-height:1.5;min-height:38px;opacity:.98}
+        .starman-card .stm-prog{font-size:11.5px;font-weight:700;opacity:.8;line-height:1.45;margin-top:2px}
+        .stm-viewcab,.stm-changeimg,.stm-box-setting{position:relative;top:auto;right:auto;left:auto;height:26px;padding:0 10px;border:none;border-radius:13px;
+            background:rgba(255,255,255,.94);color:#2A79C6;font-size:11px;font-weight:900;cursor:pointer;
+            box-shadow:0 2px 8px rgba(11,52,92,.22);-webkit-tap-highlight-color:transparent}
+        .starman-card .stm-changeimg{position:absolute;z-index:9;top:14px;right:18px}
+        .stm-viewcab:active,.stm-changeimg:active,.stm-box-setting:active{transform:scale(.94)}
+        .bb-pod-actions{display:flex;gap:6px}
+        /* 盲盒舱：独立区块，单独一行 */
+        .bb-pod-section{background:#fff;border:1px solid var(--border-light);border-radius:var(--radius-wrapper);
+            padding:14px 16px;margin:0 0 14px;box-shadow:var(--shadow-soft)}
+        .bb-pod-section .bb-pod-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:900;color:var(--text-main);margin-bottom:10px}
+        .bb-pod-section .bb-pod-title b{color:var(--accent)}
+        .bb-pod-section .stm-pod-zone{position:relative;z-index:1;right:auto;bottom:auto;margin:0;
+            display:flex;flex-direction:row;align-items:center;gap:14px}
+        .bb-pod-section .bb-pod-left{position:relative;flex:0 0 60px;width:60px;height:60px}
+        .bb-pod-section .bb-pod-text{flex:1;min-width:0}
+        .bb-pod-section .bb-pod-text strong{display:block;font-size:13px;font-weight:900;color:var(--text-main);margin-bottom:3px}
+        .bb-pod-section .bb-pod-text span{display:block;font-size:11.5px;font-weight:700;color:var(--text-sub);line-height:1.45;white-space:normal;text-align:left}
+        .bb-pod-section .stm-pod-badge{left:-2px;right:auto}
+        @media (orientation: landscape){
+            #statsPageContent .starman-card .bb-figure-name{font-size:40px}
+            #statsPageContent .starman-card .stm-figure{height:190px !important}
+            #statsPageContent .starman-card .stm-figure-img{height:176px !important}
+        }
+
+        /* 盲盒舱 */
+        .stm-pod-zone{position:absolute;z-index:8;right:14px;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+        .stm-pod{position:relative;width:62px;height:62px;border:none;background:transparent;cursor:pointer;padding:0;
+            filter:grayscale(.85) brightness(.85);opacity:.8;transition:filter .5s ease,opacity .5s ease,transform .2s ease;
+            -webkit-tap-highlight-color:transparent}
+        .stm-pod:active{transform:scale(.92)}
+        .stm-pod-zone.ready .stm-pod{filter:none;opacity:1;animation:podBreath 2s ease-in-out infinite}
+        .stm-pod.disabled{opacity:.45}
+        @keyframes podBreath{0%,100%{filter:drop-shadow(0 0 6px rgba(255,225,150,.5))}50%{filter:drop-shadow(0 0 16px rgba(255,225,150,.95))}}
+        .stm-pod-glass{position:absolute;inset:8px;border-radius:50%;
+            background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.9),rgba(160,210,255,.35) 45%,rgba(40,110,180,.5));
+            border:1.5px solid rgba(255,255,255,.85);box-shadow:inset 0 0 12px rgba(255,255,255,.6),0 6px 14px rgba(11,52,92,.35)}
+        .stm-pod-core{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);border-radius:50%;
+            background:radial-gradient(circle,#FFF3C4,#FFC24A);box-shadow:0 0 12px rgba(255,194,74,.8)}
+        .stm-pod-zone.ready .stm-pod-core{animation:podCoreGlow 1.6s ease-in-out infinite}
+        @keyframes podCoreGlow{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.18)}}
+        .stm-pod-ring{position:absolute;inset:2px;border-radius:50%;border:2px solid rgba(255,255,255,.55);
+            border-top-color:transparent;border-left-color:transparent}
+        .stm-pod-zone.ready .stm-pod-ring{animation:podSpin 4s linear infinite}
+        @keyframes podSpin{to{transform:rotate(360deg)}}
+        .stm-pod-p{position:absolute;width:4px;height:4px;border-radius:50%;background:#FFF3C4;opacity:.9}
+        .stm-pod-p.p1{left:4px;top:16px}.stm-pod-p.p2{right:5px;top:34px}.stm-pod-p.p3{left:16px;bottom:4px}
+        .stm-pod-zone.ready .stm-pod-p{animation:podFloat 2.2s ease-in-out infinite}
+        .stm-pod-zone.ready .stm-pod-p.p2{animation-delay:.6s}.stm-pod-zone.ready .stm-pod-p.p3{animation-delay:1.1s}
+        @keyframes podFloat{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-7px);opacity:.35}}
+        .stm-pod-badge{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;
+            background:#FF5A7A;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;
+            box-shadow:0 2px 6px rgba(0,0,0,.25);border:1.5px solid #fff}
+        .stm-pod-badge.hidden{display:none}
+        .stm-pod-cap{font-size:10.5px;font-weight:800;color:#fff;opacity:.92;text-align:center;max-width:130px;white-space:nowrap;
+            text-shadow:0 1px 4px rgba(11,52,92,.4)}
+
+        /* 展示柜 */
+        .bb-cab{background:#fff;border:1px solid var(--border-light);border-radius:var(--radius-wrapper);padding:14px 16px;margin:12px 0 14px;
+            display:none}
+        .bb-cab.bb-open{display:block}
+        .bb-cab-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:900;color:var(--text-main);margin-bottom:6px}
+        .bb-cab-head b{color:var(--accent)}
+        .bb-cab-add{border:none;border-radius:14px;background:var(--accent);color:#fff;font-size:12px;font-weight:900;padding:6px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+        .bb-cab-add:active{transform:scale(.94)}
+        .bb-cab-head-actions{display:flex;align-items:center;gap:8px}
+        .bb-cab-edit{border:1.5px solid var(--accent);border-radius:14px;background:#fff;color:var(--accent);font-size:12px;font-weight:900;padding:5px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+        .bb-cab-edit:active{transform:scale(.94)}
+        .bb-cab-tip{font-size:11px;color:var(--text-sub);font-weight:600;line-height:1.5;margin-bottom:10px}
+        /* 展示馆弹窗 */
+        .bb-cab-modal{width:min(680px,92vw);max-height:82vh;overflow-y:auto}
+        .bb-cab-modal-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:900;color:var(--text-main);margin:2px 0 12px}
+        .bb-cab-modal-head b{color:var(--accent)}
+        .bb-cab-modal .bb-cab-grid{grid-template-columns:repeat(3,1fr);gap:10px}
+        @media (min-width:700px){ .bb-cab-modal .bb-cab-grid{grid-template-columns:repeat(4,1fr)} }
+        .bb-cab-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+        .bb-cab-item{border:2px solid var(--border-light);border-radius:16px;padding:8px 6px;text-align:center;cursor:pointer;
+            transition:transform .18s ease,border-color .18s ease;background:var(--bg-card)}
+        .bb-cab-item:active{transform:scale(.95)}
+        .bb-cab-item.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,134,214,.14)}
+        .bb-cab-item.locked{opacity:.7}
+        .bb-cab-item.bb-hidden .bb-cab-thumb{background:radial-gradient(circle,#fff7e0,#f3e0b0)}
+        .bb-cab-thumb{height:88px;display:flex;align-items:center;justify-content:center;position:relative;border-radius:12px;overflow:hidden;background:#f4f8fc}
+        .bb-cab-thumb img{height:100%;width:100%;object-fit:contain}
+        .bb-cab-thumb .bb-lockimg{filter:brightness(0) opacity(.72) blur(1.1px)}
+        .bb-cab-lock{position:absolute;font-size:11px;font-weight:900;color:#5b6a7a}
+        .bb-cab-name{font-size:12.5px;font-weight:900;margin-top:5px;color:var(--text-main)}
+        .bb-cab-kind{font-size:10px;font-weight:800;color:var(--text-sub);margin-top:2px}
+        .bb-kind-seg{display:flex;gap:8px;margin-bottom:6px}
+        .bb-kind-seg button{flex:1;border:1px solid var(--border-light);border-radius:12px;background:#fff;color:var(--text-sub);
+            font-size:12px;font-weight:800;padding:8px;cursor:pointer}
+        .bb-kind-seg button.active{border-color:var(--accent);background:var(--accent);color:#fff}
+        @media (orientation: landscape){
+            #statsPageContent .bb-cab{margin:0}
+            .bb-cab-grid{grid-template-columns:repeat(6,1fr)}
+        }
+        /* iPad / 横屏（含宽屏）：默认展开展示柜；按钮保留，可收起/再次展开 */
+        @media (orientation: landscape), (min-width: 900px){
+            #statsPageContent .bb-cab{margin:0}
+        }
+
+        /* 开盒层 */
+        .bb-open-layer{position:fixed;inset:0;z-index:6000;display:none;align-items:center;justify-content:center;overflow:hidden;
+            background:radial-gradient(120% 82% at 50% 34%,rgba(28,60,104,.92),rgba(6,12,22,.97) 78%)}
+        .bb-open-layer.showing{display:flex}
+        .bb-nebula{position:absolute;inset:-20%;background:
+            radial-gradient(circle at 30% 40%,rgba(90,160,230,.22),transparent 42%),
+            radial-gradient(circle at 70% 60%,rgba(150,110,220,.22),transparent 42%);
+            animation:bbNebula 14s linear infinite;pointer-events:none}
+        @keyframes bbNebula{to{transform:rotate(360deg)}}
+        .bb-skip{position:absolute;top:18px;right:18px;z-index:30;border:1px solid rgba(255,255,255,.4);border-radius:16px;
+            background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-weight:800;padding:7px 14px;cursor:pointer}
+        .bb-open-stage{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%}
+        .bb-box{position:relative;width:130px;height:130px;display:grid;place-items:center;
+            filter:drop-shadow(0 18px 30px rgba(0,0,0,.45));transition:transform .3s ease}
+        .bb-box-img{position:relative;z-index:3;width:130px;height:130px;object-fit:contain}
+        .bb-box .bb-box-lid,.bb-box .bb-box-body{display:none}
+        .bb-box.box-fallback .bb-box-lid,.bb-box.box-fallback .bb-box-body{display:block}
+        .bb-box-ring{position:absolute;inset:-8px;border-radius:50%;border:2px solid rgba(255,220,140,.55);border-top-color:transparent;
+            animation:podSpin 5s linear infinite}
+        .bb-box-body{position:relative;width:92px;height:80px;border-radius:18px;
+            background:linear-gradient(160deg,#7cc4ff,#2f86d6 60%,#1f5fa8);box-shadow:inset 0 -8px 16px rgba(0,0,0,.22)}
+        .bb-box-body i{position:absolute;top:0;bottom:0;width:10px;background:rgba(255,255,255,.35)}
+        .bb-box-body i:first-child{left:22px}.bb-box-body i:nth-child(2){right:22px}
+        .bb-box-body b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#FFF3C4;font-size:30px}
+        .bb-box-lid{position:absolute;top:-6px;width:104px;height:26px;border-radius:13px;
+            background:linear-gradient(180deg,#bfe3ff,#6ab2f0);box-shadow:0 4px 10px rgba(0,0,0,.25);transition:transform .5s cubic-bezier(.3,.9,.4,1.4),opacity .5s ease}
+        .bb-burst{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+        .bb-starfall{position:absolute;color:#FFF3C4;opacity:0;animation:bbStarFall linear forwards;text-shadow:0 0 10px rgba(255,220,140,.9)}
+        @keyframes bbStarFall{0%{opacity:0;transform:translateY(-30px) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translateY(85vh) rotate(300deg)}}
+        .bb-reveal{position:relative;z-index:20;display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(30px);
+            transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.3,1.2)}
+        .bb-descend{position:absolute;top:-46px;left:50%;transform:translateX(-50%);color:#FFF3C4;font-size:40px;opacity:.9;display:none}
+        .bb-reveal-img{height:230px;width:auto;max-width:80vw;object-fit:contain;filter:drop-shadow(0 20px 26px rgba(0,0,0,.45))}
+        .bb-reveal-name{font-size:22px;font-weight:900;color:#fff;margin-top:6px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+        .bb-idcard{margin-top:12px;width:262px;border-radius:16px;padding:12px 14px;color:#3a3320;
+            background:linear-gradient(135deg,#fff9e8,#f3e1b4 55%,#fff4d6);border:1.5px solid #d7b569;
+            box-shadow:0 12px 26px rgba(0,0,0,.34)}
+        .bb-id-top{display:flex;justify-content:space-between;align-items:center}
+        .bb-id-no{font-size:11px;font-weight:900;color:#8a6a2d;letter-spacing:.06em}
+        .bb-id-kind{font-size:10px;font-weight:900;color:#6a7a8a;background:rgba(0,0,0,.06);border-radius:8px;padding:2px 8px}
+        .bb-id-kind.hidden-kind{color:#8a5a00;background:linear-gradient(90deg,#ffe9a8,#ffd36a)}
+        .bb-id-name{font-size:15px;font-weight:900;margin-top:6px}
+        .bb-id-meta{font-size:10.5px;font-weight:700;color:#9a8352;margin-top:4px}
+        .bb-reveal-actions{display:flex;gap:10px;margin-top:14px}
+        .bb-btn-collect,.bb-btn-again{border:none;border-radius:14px;font-size:13px;font-weight:900;padding:11px 18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+        .bb-btn-collect{background:linear-gradient(135deg,#ffd36a,#ffab3d);color:#5a3a12;box-shadow:0 6px 16px rgba(255,170,60,.35)}
+        .bb-btn-again{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)}
+        /* 开盒阶段 */
+        .bb-open-layer.step-charge .bb-box{animation:bbShake .5s ease-in-out infinite}
+        @keyframes bbShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-10px) rotate(-6deg)}75%{transform:translateX(10px) rotate(6deg)}}
+        .bb-open-layer.step-burst .bb-box-lid{transform:translateY(-120px) rotate(28deg);opacity:0}
+        .bb-open-layer.step-burst .bb-box{transform:scale(1.1)}
+        .bb-open-layer.step-reveal .bb-box{opacity:0;transform:scale(.6);transition:opacity .4s ease,transform .4s ease}
+        .bb-open-layer.step-reveal .bb-reveal{opacity:1;transform:none}
+        .bb-open-layer.step-reveal .bb-descend{display:block;animation:bbDescend .9s ease-out}
+        @keyframes bbDescend{0%{opacity:0;transform:translate(-50%,-40px) scale(.6)}60%{opacity:1;transform:translate(-50%,0) scale(1.2)}100%{opacity:0;transform:translate(-50%,14px) scale(1)}}
+
+        /* 新表情星光：去黑层 + 旋转两圈 + 飞向图标 */
+        .stm-anim.expr-mode{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+        .stm-anim.expr-mode .stm-anim-stage{display:none}
+        .stm-anim.open .stm-anim-star.spin{animation:bbStarSpin 1.1s ease-in-out forwards}
+        @keyframes bbStarSpin{0%{opacity:1;transform:scale(1) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(360deg)}100%{opacity:1;transform:scale(1) rotate(720deg)}}
     </style>
 </head>
 <body>
@@ -1872,6 +2065,7 @@
                     let settled = 0, hasActivity = false;
                     state.checkins.forEach(c => { if (c.isExtra && c.date && c.date.startsWith(m)) { settled += (c.reward || 0); hasActivity = true; } });
                     state.exams.forEach(e => { if (e.date && e.date.startsWith(m)) { settled += getExamStars(e.score); hasActivity = true; } });
+                    (state.starman.dupStarLog||[]).forEach(r => { if (r && r.date && r.date.startsWith(m)) { settled += (r.value||0); hasActivity = true; } });
                     if (hasActivity) settled += MONTH_SETTLE_BONUS;
                     let redeemed = 0;
                     state.redemptions.forEach(r => { if (r.date && r.date.startsWith(m)) redeemed += (r.cost || 0); });
@@ -1987,17 +2181,20 @@
                 state.exams.forEach(e => {
                     if (e.date === today) sum += getExamStars(e.score);
                 });
+                sum += bbDupStarsToday(); // 重复盲盒转星值计入今日获得
                 return sum;
             }
 
             function monthHasActivity(prefix) {
                 return state.checkins.some(c => c.isExtra && c.date && c.date.startsWith(prefix))
-                    || state.exams.some(e => e.date && e.date.startsWith(prefix));
+                    || state.exams.some(e => e.date && e.date.startsWith(prefix))
+                    || bbDupStarsForMonth(prefix) > 0;
             }
 
             function calcMonthSettled(prefix) {
                 let sum = 0;
                 state.checkins.forEach(c => { if (c.isExtra && c.date && c.date.startsWith(prefix)) sum += (c.reward || 0); });
+                sum += bbDupStarsForMonth(prefix); // 重复盲盒转星值参与结算
                 state.exams.forEach(e => { if (e.date && e.date.startsWith(prefix)) sum += getExamStars(e.score); });
                 if (monthHasActivity(prefix)) sum += MONTH_SETTLE_BONUS;
                 return sum;
@@ -2008,6 +2205,7 @@
                 let extraSum = 0;
                 let examSum = 0;
                 state.checkins.forEach(c => { if (c.isExtra && c.date && c.date.startsWith(prefix)) extraSum += (c.reward || 0); });
+                extraSum += bbDupStarsForMonth(prefix); // 重复盲盒转星值计入本月额外奖励
                 state.exams.forEach(e => { if (e.date && e.date.startsWith(prefix)) examSum += getExamStars(e.score); });
                 return { total: extraSum + examSum, extraSum, examSum, monthlyBonus: 0, prefix };
             }
@@ -2020,6 +2218,7 @@
                 const months = new Set();
                 state.checkins.forEach(c => { if (c.isExtra && c.date) months.add(c.date.slice(0, 7)); });
                 state.exams.forEach(e => { if (e.date) months.add(e.date.slice(0, 7)); });
+                (state.starman.dupStarLog||[]).forEach(r => { if (r && r.date) months.add(r.date.slice(0, 7)); });
                 months.forEach(m => { if (m < cur) total += calcMonthSettled(m); });
                 return total;
             }
@@ -2547,6 +2746,10 @@
                     }
                     var upBtn = document.getElementById('stmUpImgBtn');
                     if (upBtn) upBtn.classList.toggle('hidden', !isSuperAdmin());
+                    var chgBtn = document.getElementById('stmChangeImg');
+                    if (chgBtn) chgBtn.classList.toggle('hidden', !isSuperAdmin());
+                    var addFigBtn = document.getElementById('bbAddFig');
+                    if (addFigBtn) addFigBtn.classList.toggle('hidden', !isSuperAdmin());
                     var importBtn = document.getElementById('btnImport');
                     var backupBtn = document.getElementById('btnBackup');
                     if (importBtn) importBtn.classList.toggle('hidden', !isSuperAdmin());
@@ -2670,7 +2873,8 @@
                 } else if (view === 'shop') {
                     blocks = pick('.shop-page-title, .shop-hero, .shop-main > .section-wrapper, .shop-actions, .shop-side > .section-wrapper');
                 } else {
-                    blocks = pick('.starman-card, .stats-layout > .section-wrapper');
+                    // 盲盒舱区块(.bb-pod-section)同样参与滑入/滑出，保持与其他区块一致的移动方向
+                    blocks = pick('.starman-card, .bb-pod-section, .stats-layout > .section-wrapper');
                 }
                 return blocks.length ? blocks : Array.prototype.slice.call(root.children).filter(el => !el.classList.contains('hidden'));
             }
@@ -2803,6 +3007,16 @@
             const MONEY_ITEM_ID = '__money__';
             const MONEY_ICON = 'icon_shop_money.webp';
             let moneyAmount = 0;
+            const BLINDBOX_ITEM_ID = '__blindbox__';
+            function getBlindBoxShop(){
+                if (!state.shopBlindBox || typeof state.shopBlindBox !== 'object') state.shopBlindBox = { cost:1, img:'' };
+                let c = parseInt(state.shopBlindBox.cost, 10);
+                if (!c || c < 1) c = 1;
+                if (c > 50) c = 50;
+                state.shopBlindBox.cost = c;
+                if (typeof state.shopBlindBox.img !== 'string') state.shopBlindBox.img = '';
+                return state.shopBlindBox;
+            }
 
             function renderShopPage() {
                 const balanceEl = document.getElementById('shopBalanceNum');
@@ -2819,7 +3033,7 @@
 
                 const items = state.shopItems || [];
                 selectedShopIds = new Set([...selectedShopIds].filter(id =>
-                    id === MONEY_ITEM_ID || items.some(i => i.id === id)));
+                    id === MONEY_ITEM_ID || id === BLINDBOX_ITEM_ID || items.some(i => i.id === id)));
 
                 const moneySlot = document.getElementById('moneyCardSlot');
                 const grid = document.getElementById('shopGrid');
@@ -2861,8 +3075,28 @@
                         <div class="shop-check">✓</div>
                     </div>
                 `).join('');
-                if (grid) grid.innerHTML = otherCards;
-                if (empty) empty.classList.toggle('hidden', items.length > 0);
+                const bbShop = getBlindBoxShop();
+                const bbSelected = selectedShopIds.has(BLINDBOX_ITEM_ID);
+                const bbShopImg = bbShop.img || BB_BOX_WEBP;
+                const blindBoxCard = `
+                    <div class="shop-item ${bbSelected ? 'selected' : ''}" data-shop-id="${BLINDBOX_ITEM_ID}">
+                        <div class="shop-item-img bare">
+                            <img src="${bbShopImg}" alt="">
+                        </div>
+                        <div class="shop-item-info">
+                            <div class="shop-item-name">盲盒兑换</div>
+                            <div class="shop-item-cost"><img src="icon_star.svg">${bbShop.cost}</div>
+                        </div>
+                        ${isAdmin ? `<button class="shop-item-edit" data-action="edit-blindbox" title="编辑">✎</button>` : ''}
+                        <div class="shop-check">✓</div>
+                    </div>
+                `;
+                if (grid) grid.innerHTML = blindBoxCard + otherCards;
+                if (grid){
+                    const bbImg = grid.querySelector('[data-shop-id="'+BLINDBOX_ITEM_ID+'"] img');
+                    if (bbImg) bbImg.onerror = function(){ this.onerror = null; this.src = STM_FALLBACK_IMG; };
+                }
+                if (empty) empty.classList.add('hidden');
 
                 renderRedeemLog();
             }
@@ -2916,6 +3150,7 @@
                 const balance = calcShopBalance();
                 const items = [...selectedShopIds].map(id => {
                     if (id === MONEY_ITEM_ID) return { id: MONEY_ITEM_ID, name: 'MONEY', cost: moneyAmount };
+                    if (id === BLINDBOX_ITEM_ID) return { id: BLINDBOX_ITEM_ID, name: '盲盒兑换', cost: getBlindBoxShop().cost, blindbox: true };
                     return (state.shopItems || []).find(i => i.id === id);
                 }).filter(Boolean);
 
@@ -2944,11 +3179,18 @@
                         items.forEach(i => {
                             state.redemptions.push({ id: uid(), itemId: i.id, name: i.name, cost: i.cost || 0, date: today, timestamp: Date.now() });
                         });
+                        // 兑换盲盒：立即增加一次可马上使用的抽盒机会（与倒计时盲盒分开计数）
+                        const bbCount = items.filter(i => i.blindbox).length;
+                        if (bbCount){
+                            stmInitState();
+                            state.starman.box.bought = (state.starman.box.bought||0) + bbCount;
+                        }
                         selectedShopIds.clear();
                         moneyAmount = 0;
                         saveState();
                         renderAll();
                         renderShopPage();
+                        if (typeof bbRenderPod === 'function') bbRenderPod();
                         showToast(`兑换成功，扣除 ${cost} 星值`);
                     }
                 });
@@ -3180,7 +3422,8 @@
                     ? `<div class="val">20${star}</div>`
                     : `<div class="stat-zero">0${star}</div>`;
 
-                el.innerHTML = stmRenderCard() + `
+                const dupStars = bbDupStarsForMonth(monthData.prefix);
+                el.innerHTML = stmRenderCard() + bbRenderPodSection() + `
                     <div class="stats-layout">
                         <div class="section-wrapper">
                             <div class="section-title"><span>星值统计</span></div>
@@ -3197,6 +3440,7 @@
                             <div class="section-title"><span>本月明细</span></div>
                             <div style="padding:4px 4px 12px;">
                                 <div class="redeem-log-row stat-row"><div class="lbl">额外任务奖励</div><div class="val">${monthData.extraSum}${star}</div></div>
+                                <div class="redeem-log-row stat-row"><div class="lbl">盲盒星值</div><div class="val">${dupStars}${star}</div></div>
                                 <div class="redeem-log-row stat-row"><div class="lbl">考试任务奖励</div><div class="val">${monthData.examSum}${star}</div></div>
                                 <div class="redeem-log-row stat-row"><div class="lbl">月底结算奖励</div>${monthBonusCell}</div>
                             </div>
@@ -3374,7 +3618,7 @@
 
                 const closeModal = () => overlay.remove();
 
-                const cancelBtn = document.getElementById('modalCancel');
+                const cancelBtn = overlay.querySelector('#modalCancel');
                 if (cancelBtn) {
                     cancelBtn.onclick = () => {
                         if (onCancel && onCancel() === false) return;
@@ -3382,7 +3626,8 @@
                     };
                 }
 
-                document.getElementById('modalConfirm').onclick = () => {
+                const confirmBtn = overlay.querySelector('#modalConfirm');
+                if (confirmBtn) confirmBtn.onclick = () => {
                     if (onConfirm && onConfirm() === false) return;
                     closeModal();
                 };
@@ -3914,6 +4159,8 @@
                         }
                     } else if (action === 'del-shop-item') {
                         if (currentRole === 'admin' && isAdminAuthenticated) deleteShopItem(target.dataset.shopId);
+                    } else if (action === 'edit-blindbox') {
+                        if (currentRole === 'admin' && isAdminAuthenticated) bbOpenBlindBoxShopDialog();
                     } else if (action === 'revoke-redeem') {
                         if (currentRole === 'admin' && isAdminAuthenticated) revokeRedeem(target.dataset.redeemId);
                     }
@@ -4161,9 +4408,13 @@
                 }
 
                 stmBootstrap();
+                bbEnsureFields();
+                bbCalcDue();
+                bbGrantDueBoxes();
                 bindEvents();
                 bindSwipe();
                 renderAll();
+                bbStartTimer();
 
                 const celebBtn = document.getElementById('celebrateBtn');
                 if (celebBtn) celebBtn.addEventListener('click', dismissCelebration);
@@ -4189,6 +4440,78 @@
                 if (!state.starman) state.starman = { perfectDays: [], unlockedIds: [] };
                 if (!Array.isArray(state.starman.perfectDays)) state.starman.perfectDays = [];
                 if (!Array.isArray(state.starman.unlockedIds)) state.starman.unlockedIds = [];
+                bbEnsureFields();
+            }
+
+            /* ===== 星际盲盒：数据迁移与字段补全（本地/云端/实时/初始化统一入口） ===== */
+            function bbEnsureFields(){
+                const s = state.starman;
+                // 盲盒配置
+                if (!s.box || typeof s.box !== 'object') s.box = {};
+                if (typeof s.box.cycleDays !== 'number' || s.box.cycleDays < 1) s.box.cycleDays = 7;
+                if (typeof s.box.pending !== 'number' || s.box.pending < 0) s.box.pending = 0; // 倒计时到期获得的待开启数量（初始 0）
+                if (typeof s.box.bought !== 'number' || s.box.bought < 0) s.box.bought = 0; // 兑换购买的即时抽盒机会
+                if (typeof s.box.lastDue !== 'string') s.box.lastDue = '';
+                // 一次性迁移：盲盒机会不再初始赠送，从 0 开始；只有兑换或倒计时到期才获得
+                if (!s.box.zeroBase){
+                    s.box.zeroBase = formatDate(getBeijingNow());
+                    s.box.pending = 0;
+                    s.box.lastDue = s.box.zeroBase;
+                    try { saveState(); } catch(e){}
+                }
+                // 盲盒兑换商品配置（固定卡，管理员可改价≤50、可换图）
+                if (!state.shopBlindBox || typeof state.shopBlindBox !== 'object') state.shopBlindBox = { cost:1, img:'' };
+                if (typeof state.shopBlindBox.cost !== 'number' || state.shopBlindBox.cost < 1) state.shopBlindBox.cost = 1;
+                if (state.shopBlindBox.cost > 50) state.shopBlindBox.cost = 50;
+                if (typeof state.shopBlindBox.img !== 'string') state.shopBlindBox.img = '';
+                // 当前选中的展示柜星人 ID（跨设备同步，静默不播动画）
+                if (typeof s.selectedId !== 'string') s.selectedId = '';
+                // 重复盲盒转星值记录（按日期，计入本月额外奖励）
+                if (!Array.isArray(s.dupStarLog)) s.dupStarLog = [];
+                // 已演示过解锁动画的表情 ID
+                if (!Array.isArray(s.exprSeen)) s.exprSeen = [];
+                // 形象字段补全：稳定ID已在 figures 中存在；补隐藏款/获得态/表情包
+                const list = Array.isArray(s.figures) ? s.figures : [];
+                list.forEach(function(f){
+                    if (!f.id) f.id = 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+                    if (f.kind !== 'hidden') f.kind = 'normal';
+                    if (typeof f.unlocked !== 'boolean'){
+                        // 直接按 perfectDays 计算，避免调用 stmCalcDays() 再次触发 stmInitState() 造成无限递归
+                        const _today = getBeijingDateStr();
+                        const _days = (s.perfectDays||[]).filter(function(d){ return d >= STARMAN_START && d <= _today; }).length;
+                        f.unlocked = (s.unlockedIds||[]).indexOf(f.id) !== -1 || _days >= (f.days||1);
+                    }
+                    if (!Array.isArray(f.expressions) || !f.expressions.length){
+                        // 迁移旧数据结构：静态图作为首个「默认」表情，动态图作为第二表情
+                        const exprs = [{ id:'ex_'+f.id+'_0', name:'默认', img:f.img||null, animImg:null, days:1 }];
+                        if (f.animImg) exprs.push({ id:'ex_'+f.id+'_1', name:'动态', img:null, animImg:f.animImg, days:Math.max(1,f.days||1) });
+                        f.expressions = exprs;
+                    }
+                    f.expressions.forEach(function(e, i){
+                        if (!e.id) e.id = 'ex_'+f.id+'_'+i+'_'+Math.random().toString(36).slice(2,6);
+                        if (typeof e.days !== 'number' || e.days < 1) e.days = 1;
+                    });
+                    if (typeof f.exprIndex !== 'number') f.exprIndex = 0;
+                });
+            }
+            // 重复盲盒转星值：本月/今日累计
+            function bbDupStarsForMonth(prefix){
+                stmInitState();
+                return (state.starman.dupStarLog||[]).reduce(function(sum,r){
+                    return sum + (r && r.date && r.date.indexOf(prefix)===0 ? (r.value||0) : 0);
+                },0);
+            }
+            function bbDupStarsToday(){
+                stmInitState();
+                const today = getBeijingDateStr();
+                return (state.starman.dupStarLog||[]).reduce(function(sum,r){
+                    return sum + (r && r.date===today ? (r.value||0) : 0);
+                },0);
+            }
+            function bbAddDupStar(){
+                stmInitState();
+                state.starman.dupStarLog.push({ date:getBeijingDateStr(), value:1, at:Date.now() });
+                saveState();
             }
 
             const STM_BUILTIN_IMG = {
@@ -4196,6 +4519,8 @@
                 smile: 'https://skgxcnnagfgwfrccwwrx.supabase.co/storage/v1/object/public/starman-images/fig_builtin_smile.webp',
                 pick:  'https://skgxcnnagfgwfrccwwrx.supabase.co/storage/v1/object/public/starman-images/fig_builtin_pick.webp'
             };
+            // 开盒动画：自定义动态 WebP（上传到 supabase starman-images 桶，文件名 blindbox_box.webp）
+            const BB_BOX_WEBP = 'https://skgxcnnagfgwfrccwwrx.supabase.co/storage/v1/object/public/starman-images/blindbox_box.webp';
             function getStarmanList(){
                 stmInitState();
                 if (!state) return STARMAN_LIST;
@@ -4298,24 +4623,66 @@
                 const days = stmCalcDays();
                 return `<div class="starman-card">
                     <div class="stm-glow"></div>
+                    <button class="stm-changeimg hidden" id="stmChangeImg" type="button">编辑</button>
                     <div class="stm-info">
-                        <div class="stm-label">星星人图鉴</div>
+                        <div class="stm-label">星星人表情馆</div>
                         <div class="stm-num">${days}<span>天</span></div>
                         <div class="stm-sub">累计完美打卡日</div>
                         <div class="stm-info-foot">
+                            <div class="bb-figure-name" id="stmFigName"></div>
                             <div class="stm-state" id="stmState"></div>
                             <div class="stm-prog" id="stmProg"></div>
                         </div>
                     </div>
                     <div class="stm-carousel">
-                        <button class="stm-upimg hidden" id="stmUpImgBtn" type="button" title="更换形象图（动态WebP）">换图</button>
-                        <input type="file" id="stmAnimFile" accept="image/webp,.webp" class="hidden">
                         <button class="stm-arrow prev hidden" id="stmPrev" type="button" aria-label="上一个">‹</button>
                         <div class="stm-figure" id="stmFigure">
                             <img class="stm-figure-img" id="stmFigImg" src="" alt="">
                             <div class="stm-figure-lock" id="stmFigLock"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="10.5" width="12" height="10" rx="2.4" fill="#2A79C6"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5" stroke="#2A79C6" stroke-width="2" fill="none"/></svg></div>
                         </div>
                         <button class="stm-arrow next hidden" id="stmNext" type="button" aria-label="下一个">›</button>
+                    </div>
+                </div>`;
+            }
+
+            /* ===== 星际盲盒：下方展示柜 HTML ===== */
+            function bbRenderCabinet(){
+                stmInitState();
+                const isAdmin = isSuperAdmin();
+                return `<div class="bb-cab section-wrapper" id="bbCab">
+                    <div class="bb-cab-head">
+                        <span>展示柜 · 盲盒形象 <b id="bbCabCount">0</b> 位</span>
+                        <button class="bb-cab-add ${isAdmin?'':'hidden'}" id="bbAddFig" type="button">+ 新增</button>
+                    </div>
+                    <div class="bb-cab-tip" id="bbCabTip">点选人物，上方图鉴卡即展示该星人对应的表情包。形象名在下方修改，表情名在上方修改。</div>
+                    <div class="bb-cab-grid" id="bbCabGrid"></div>
+                </div>`;
+            }
+
+            /* ===== 星际盲盒舱：独立区块（单独一行） ===== */
+            function bbRenderPodSection(){
+                stmInitState();
+                return `<div class="bb-pod-section section-wrapper" id="bbPodSection">
+                    <div class="bb-pod-title">
+                        <span>星际盲盒舱 · <b>STAR BLIND BOX</b></span>
+                        <span class="bb-pod-actions">
+                            <button class="stm-box-setting hidden" id="bbBoxSetting" type="button">设置</button>
+                            <button class="stm-viewcab" id="stmViewCab" type="button">展示馆</button>
+                        </span>
+                    </div>
+                    <div class="stm-pod-zone" id="stmPodZone">
+                        <div class="bb-pod-left">
+                            <button class="stm-pod" id="stmPod" type="button" aria-label="开启星际盲盒">
+                                <span class="stm-pod-glass"><span class="stm-pod-core"></span></span>
+                                <span class="stm-pod-ring"></span>
+                                <span class="stm-pod-p p1"></span><span class="stm-pod-p p2"></span><span class="stm-pod-p p3"></span>
+                                <span class="stm-pod-badge hidden" id="stmPodBadge">1</span>
+                            </button>
+                        </div>
+                        <div class="bb-pod-text">
+                            <strong>待开启盲盒</strong>
+                            <span id="stmPodCap"></span>
+                        </div>
                     </div>
                 </div>`;
             }
@@ -4349,98 +4716,162 @@
                 img.alt = item.name;
             }
 
-            function stmUpdateFigure(anim){
+            // 当前选中的展示柜星人（跨设备同步选中态，ID 关联，改名不影响）
+            function bbGetSelected(){
+                stmInitState();
+                const list = getStarmanList();
+                let f = list.find(x=>x.id === state.starman.selectedId);
+                if (!f) f = list.find(x=>x.unlocked) || list[0];
+                return f || null;
+            }
+            function bbSetSelected(f, silent){
+                if (!f) return;
+                state.starman.selectedId = f.id; // 静默同步：只写状态、不播动画
+                saveState();
+                bbRenderTop(false);
+                bbRenderCabinetGrid();
+                if (!silent) showToast('上方已切换为「'+f.name+'」的表情包');
+            }
+            function bbExprUnlocked(f, e){
+                if (!f || !e) return false;
+                if (isSuperAdmin()) return true;
+                return stmCalcDays() >= (e.days||1);
+            }
+            function bbCurExpr(f){
+                if (!f || !f.expressions || !f.expressions.length) return null;
+                let i = Math.max(0, Math.min(f.expressions.length-1, f.exprIndex||0));
+                return f.expressions[i];
+            }
+            function bbExprSrc(f, e){
+                if (!e) return STM_FALLBACK_IMG;
+                return e.animImg || e.img || (f && f.img) || STM_FALLBACK_IMG;
+            }
+
+            // 上方卡：展示当前选中星人的当前表情包
+            function bbRenderTop(anim){
                 const fig = document.getElementById('stmFigure');
                 const img = document.getElementById('stmFigImg');
+                const nameEl = document.getElementById('stmFigName');
                 const prev = document.getElementById('stmPrev');
                 const next = document.getElementById('stmNext');
                 const stateEl = document.getElementById('stmState');
-                const progEl = document.getElementById('stmProg');
-                if (!fig || !img || !prev || !next) return;
-                const days = stmCalcDays();
-                const stList = getStarmanList();
-                const idx = Math.max(0, Math.min(stList.length-1, stmCurIndex));
-                const item = stList[idx];
-                const unlocked = stmIsUnlocked(item, days);
+                if (!fig || !img) return;
+                const f = bbGetSelected();
+                if (!f){ if (img) img.src = STM_FALLBACK_IMG; return; }
+                const e = bbCurExpr(f);
+                const ok = bbExprUnlocked(f, e);
+                const exps = f.expressions||[];
 
-                if (anim) {
-                    img.style.opacity = '0';
-                    img.style.transform = 'scale(.9)';
-                    setTimeout(()=>{
-                        stmSetFigSrc(img, item);
-                        fig.classList.toggle('locked', !unlocked);
-                        img.style.opacity = ''; img.style.transform = '';
-                    }, 140);
-                } else {
-                    stmSetFigSrc(img, item);
-                    fig.classList.toggle('locked', !unlocked);
+                const paint = ()=>{
+                    // 图片：动态图优先、其次静态图、最后默认静态图；未解锁剪影处理
+                    const seq = ++stmFigLoadSeq;
+                    img.onerror = function(){
+                        if (seq !== stmFigLoadSeq) return;
+                        if (img.getAttribute('data-stm-src') !== STM_FALLBACK_IMG){
+                            img.setAttribute('data-stm-src', STM_FALLBACK_IMG);
+                            img.src = STM_FALLBACK_IMG;
+                        } else img.onerror = null;
+                    };
+                    const src = bbExprSrc(f, e);
+                    img.setAttribute('data-stm-src', src);
+                    img.src = src;
+                    img.alt = f.name + (e && e.name ? (' · '+e.name) : '');
+                    fig.classList.toggle('locked', !ok);
                     img.style.opacity = ''; img.style.transform = '';
+                };
+                if (anim){
+                    img.style.opacity='0'; img.style.transform='scale(.9)';
+                    setTimeout(paint, 130);
+                } else paint();
+
+                // 星人名称：形象正上方
+                if (nameEl) nameEl.textContent = f.name;
+                // 表情名：形象下方小字。已解锁只显示表情名本身；未解锁显示「第 N 天解锁表情」
+                if (stateEl){
+                    // 已解锁：只显示表情名本身；留空则保持空白，不填「表情」占位
+                    const label = ok ? (e ? (e.name || '') : '默认') : ('第 '+((e&&e.days)||1)+' 天解锁表情');
+                    stateEl.textContent = label;
+                }
+                const progEl = document.getElementById('stmProg');
+                if (progEl){
+                    const curDays = stmCalcDays();
+                    let nextNeed = null;
+                    exps.forEach(function(x){
+                        const d = Math.max(1, x.days||1);
+                        if (d > curDays && (nextNeed===null || d < nextNeed)) nextNeed = d;
+                    });
+                    progEl.textContent = (nextNeed===null)
+                        ? '期待更多表情'
+                        : ('还有 ' + (nextNeed - curDays) + ' 天解锁新表情');
                 }
 
-                if (stateEl) stateEl.innerHTML = `<span class="stm-name">${item.name}</span>` + (unlocked ? '' : `<span class="stm-lock-tag">未解锁</span>`);
-                if (progEl) progEl.textContent = unlocked
-                    ? '累计完美打卡解锁'
-                    : `再完成打卡 ${Math.max(0,item.days - days)} 天解锁「${item.name}」`;
-
-                prev.classList.toggle('hidden', idx <= 0);
-                const hasNext = idx < stList.length - 1;
-                const isLast = idx === stList.length - 1;
-                if (isSuperAdmin() && isLast){
-                    next.classList.remove('hidden');
-                    next.textContent = '+';
-                    next.classList.add('stm-add');
-                    next.setAttribute('aria-label','新增星星人');
-                    next.title = '新增星星人';
-                } else {
-                    next.classList.remove('stm-add');
-                    next.textContent = '›';
-                    next.setAttribute('aria-label','下一个');
-                    next.title = '下一个';
-                    next.classList.toggle('hidden', !(unlocked && hasNext));
+                // 箭头：仅在本星人自己的表情间切换；无表情则隐藏；管理员末位为「+」新增表情
+                const multi = exps.length > 1;
+                if (prev){
+                    const showPrev = multi && (f.exprIndex||0) > 0;
+                    prev.classList.toggle('hidden', !showPrev);
+                    prev.textContent='‹'; prev.classList.remove('stm-add');
+                }
+                if (next){
+                    const isLast = (f.exprIndex||0) >= exps.length-1;
+                    if (isSuperAdmin() && isLast){
+                        next.classList.remove('hidden'); next.textContent='+';
+                        next.classList.add('stm-add');
+                        next.setAttribute('aria-label','新增表情'); next.title='新增表情';
+                    } else {
+                        next.classList.remove('stm-add'); next.textContent='›';
+                        next.setAttribute('aria-label','下一个表情'); next.title='下一个表情';
+                        next.classList.toggle('hidden', !(multi && !isLast));
+                    }
                 }
             }
+
+            function stmUpdateFigure(anim){ bbRenderTop(anim); }
 
             function stmBindCarousel(){
                 const prev = document.getElementById('stmPrev');
                 const next = document.getElementById('stmNext');
-                const days = stmCalcDays();
-                const displayIdx = stmDisplayIndex(days);
 
-                const stListLen = getStarmanList().length;
-                if (stmPendingFocus >= 0){ stmCurIndex = stmPendingFocus; }
-                else if (isSuperAdmin()){
-                    if (stmCurIndex < 0 || stmCurIndex > stListLen - 1) stmCurIndex = 0;
-                } else {
-                    stmCurIndex = displayIdx >= 0 ? displayIdx : 0;
+                if (prev) prev.onclick = ()=>{
+                    const f = bbGetSelected();
+                    if (!f) return;
+                    f.exprIndex = Math.max(0, (f.exprIndex||0)-1);
+                    saveState(); bbRenderTop(true);
+                };
+                if (next) next.onclick = ()=>{
+                    const f = bbGetSelected();
+                    if (!f) return;
+                    const exps = f.expressions||[];
+                    const isLast = (f.exprIndex||0) >= exps.length-1;
+                    if (isSuperAdmin() && isLast){ bbOpenExprEditor(f); return; }
+                    f.exprIndex = Math.min(exps.length-1, (f.exprIndex||0)+1);
+                    saveState(); bbRenderTop(true);
+                };
+
+                const viewCab = document.getElementById('stmViewCab');
+                if (viewCab) viewCab.onclick = ()=>bbOpenCabinetModal();
+                const changeImg = document.getElementById('stmChangeImg');
+                if (changeImg){
+                    changeImg.classList.toggle('hidden', !isSuperAdmin());
+                    changeImg.onclick = ()=>bbOpenChangeImgDialog();
                 }
-
-                if (prev) prev.addEventListener('click', ()=>{
-                    if (stmCurIndex > 0){ stmCurIndex--; stmUpdateFigure(true); }
-                });
-                if (next) next.addEventListener('click', ()=>{
-                    const stList = getStarmanList();
-                    const isLast = stmCurIndex >= stList.length - 1;
-                    if (isSuperAdmin() && isLast){ stmOpenFigureEditor(true); return; }
-                    const curUnlocked = stmIsUnlocked(stList[stmCurIndex], days);
-                    if (curUnlocked && stmCurIndex < stList.length-1){ stmCurIndex++; stmUpdateFigure(true); }
-                });
-
-                const upBtn = document.getElementById('stmUpImgBtn');
-                if (upBtn){
-                    upBtn.classList.toggle('hidden', !isSuperAdmin());
-                    upBtn.onclick = ()=>stmOpenFigureEditor(false);
+                const boxSetting = document.getElementById('bbBoxSetting');
+                if (boxSetting){
+                    boxSetting.classList.toggle('hidden', !isSuperAdmin());
+                    boxSetting.onclick = ()=>bbOpenBoxSettingDialog();
                 }
+                const pod = document.getElementById('stmPod');
+                if (pod) pod.onclick = ()=>bbOnPodClick();
+                bbRenderPod();
 
-                stmUpdateFigure(false);
+                bbRenderTop(false);
 
                 if (stmPendingFocus >= 0){
-                    if (!isSuperAdmin()){
-                        const fig = document.getElementById('stmFigure');
-                        if (fig){
-                            fig.classList.remove('locked');
-                            fig.classList.add('just-unlocked');
-                            setTimeout(()=>fig.classList.remove('just-unlocked'), 700);
-                        }
+                    const fig = document.getElementById('stmFigure');
+                    if (fig){
+                        fig.classList.remove('locked');
+                        fig.classList.add('just-unlocked');
+                        setTimeout(()=>fig.classList.remove('just-unlocked'), 700);
                     }
                     stmPendingFocus = -1;
                 }
@@ -4466,6 +4897,10 @@
                     saveState();
                     stmPendingFocus = getStarmanList().indexOf(hit); // 解锁后自动聚焦该形象
                     setTimeout(()=>stmPlayUnlock(hit, now), 460);
+                } else {
+                    // 无新形象解锁时，检测本次打卡是否解锁了新表情 → 播放简化星光动画
+                    const exHit = bbFindNewUnlockedExpr(prev, now);
+                    if (exHit) setTimeout(()=>bbPlayExprStar(exHit.expr.name), 420);
                 }
             }
 
@@ -4525,6 +4960,60 @@
                 }, 3500));
             }
 
+            /* ---------- 打卡解锁新表情：简化星光动画（去黑层、旋转两圈飞向底部统计图标） ---------- */
+            function bbFindNewUnlockedExpr(prev, now){
+                stmInitState();
+                if (!state.starman.exprSeen) state.starman.exprSeen = [];
+                const list = getStarmanList();
+                for (let i=0;i<list.length;i++){
+                    const f = list[i];
+                    const exps = f.expressions||[];
+                    for (let j=0;j<exps.length;j++){
+                        const e = exps[j];
+                        const crossed = prev < (e.days||1) && now >= (e.days||1);
+                        const seen = state.starman.exprSeen.indexOf(e.id)!==-1;
+                        if (crossed && !seen){
+                            state.starman.exprSeen.push(e.id);
+                            saveState(true);
+                            return { expr:e, figure:f };
+                        }
+                    }
+                }
+                return null;
+            }
+            function bbPlayExprStar(exprName){
+                const layer = document.getElementById('stmAnim');
+                const star = document.getElementById('stmAnimStar');
+                const nav = document.getElementById('navStats');
+                if (!layer || !star) return;
+                stmClearAnimTimers();
+                layer.classList.add('expr-mode'); // 去掉黑色图层，只留星星
+                layer.classList.remove('open');
+                star.classList.remove('show','spin','fly');
+                void layer.offsetWidth;
+                const sr = star.getBoundingClientRect();
+                const nr = nav ? nav.getBoundingClientRect() : {left:window.innerWidth/2, top:window.innerHeight-40, width:40, height:40};
+                const scale = sr.width/(star.offsetWidth||1) || 1;
+                const dx = (nr.left+nr.width/2 - (sr.left+sr.width/2))/scale;
+                const dy = (nr.top+nr.height/2 - (sr.top+sr.height/2))/scale;
+                layer.style.setProperty('--dx', dx+'px');
+                layer.style.setProperty('--dy', dy+'px');
+                layer.classList.add('open');
+                stmAnimTimers.push(setTimeout(function(){
+                    star.classList.add('show','spin'); // 原地旋转两圈
+                }, 120));
+                stmAnimTimers.push(setTimeout(function(){
+                    star.classList.remove('spin'); star.classList.add('fly');
+                    if (nav){ void nav.offsetWidth; nav.classList.add('stm-nav-hit'); }
+                }, 1250));
+                stmAnimTimers.push(setTimeout(function(){
+                    layer.classList.remove('open','expr-mode');
+                    star.classList.remove('show','spin','fly');
+                    if (nav) nav.classList.remove('stm-nav-hit');
+                    showToast('新增了「'+(exprName||'新表情')+'」表情');
+                }, 2350));
+            }
+
             function stmBootstrap(){
                 stmSync();
                 const days = stmCalcDays();
@@ -4580,6 +5069,396 @@
                     reader.onerror = reject;
                     reader.readAsDataURL(file);
                 });
+            }
+
+            /* ==================== 星际盲盒 · 核心功能 ==================== */
+            function bbEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, function(c){
+                return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+            }); }
+            function bbFigSrc(f){ return (f && (f.img||f.animImg)) || STM_FALLBACK_IMG; }
+
+            // ---------- 展示柜 ----------
+            function bbToggleCabinet(){
+                const cab = document.getElementById('bbCab');
+                if (!cab) return;
+                cab.classList.toggle('bb-open');
+                const btn = document.getElementById('stmViewCab');
+                if (btn) btn.textContent = cab.classList.contains('bb-open') ? '收起图鉴' : '查看图鉴';
+                if (cab.classList.contains('bb-open')) setTimeout(()=>cab.scrollIntoView({behavior:'smooth',block:'start'}), 60);
+            }
+            function bbInitCabinetVisibility(){
+                const cab = document.getElementById('bbCab');
+                if (!cab) return;
+                const isLandscape = window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 900;
+                cab.classList.toggle('bb-open', isLandscape); // 横屏/宽屏默认展开，竖屏默认收起
+                const btn = document.getElementById('stmViewCab');
+                if (btn) btn.textContent = isLandscape ? '收起图鉴' : '查看图鉴';
+            }
+            /* ---------- 展示馆：弹窗形式（替代页面下方区块） ---------- */
+            let bbModalSelId = null; // 展示柜弹窗中当前高亮的形象 ID
+            function bbOpenCabinetModal(){
+                const root = document.getElementById('modalRoot');
+                if (!root) return;
+                stmInitState();
+                const isAdmin = isSuperAdmin();
+                const cur = bbGetSelected();
+                bbModalSelId = cur ? cur.id : null;
+                const ov = document.createElement('div');
+                ov.className = 'modal-overlay bb-cab-overlay';
+                ov.innerHTML = '<div class="modal-content bb-cab-modal">'
+                    + '<h3>星星人展示柜</h3>'
+                    + '<div class="bb-cab-modal-head"><span>盲盒形象 <b id="bbCabCount">0</b> 位</span>'
+                    +   '<span class="bb-cab-head-actions">'
+                    +     (isAdmin ? '<button class="bb-cab-edit" id="bbEditFig" type="button">编辑</button>' : '')
+                    +     (isAdmin ? '<button class="bb-cab-add" id="bbAddFig" type="button">+ 新增</button>' : '')
+                    +   '</span>'
+                    + '</div>'
+                    + '<div class="bb-cab-grid" id="bbCabGrid"></div>'
+                    + '<div class="modal-actions"><button class="btn-cancel" id="bbCabCancel" type="button">取消</button><button class="btn-confirm" id="bbCabSwitch" type="button">切换</button></div>'
+                    + '</div>';
+                root.appendChild(ov);
+                const close = ()=>{ bbModalSelId = null; ov.remove(); };
+                ov.querySelector('#bbCabCancel').onclick = close;
+                ov.onclick = function(e){ if (e.target===ov) close(); };
+                const add = ov.querySelector('#bbAddFig');
+                if (add) add.onclick = ()=>bbOpenFigureDialog(null);
+                const edit = ov.querySelector('#bbEditFig');
+                if (edit) edit.onclick = ()=>{
+                    const list = getStarmanList();
+                    const f = list.find(x=>x.id === bbModalSelId) || bbGetSelected();
+                    if (!f) return;
+                    bbOpenFigureDialog(f);
+                };
+                const sw = ov.querySelector('#bbCabSwitch');
+                if (sw) sw.onclick = ()=>{
+                    const list = getStarmanList();
+                    const f = list.find(x=>x.id === bbModalSelId) || bbGetSelected() || list[0];
+                    if (!f){ close(); return; }
+                    bbSetSelected(f, true);
+                    showToast('切换'+f.name);
+                    close();
+                };
+                bbRenderCabinetGrid();
+            }
+            function bbRenderCabinetGrid(){
+                const grid = document.getElementById('bbCabGrid');
+                if (!grid) return;
+                stmInitState();
+                const list = getStarmanList();
+                const cur = bbGetSelected();
+                const selId = (bbModalSelId && list.some(x=>x.id===bbModalSelId)) ? bbModalSelId : (cur ? cur.id : null);
+                const isAdmin = isSuperAdmin();
+                const cnt = document.getElementById('bbCabCount');
+                if (cnt) cnt.textContent = list.length;
+                grid.innerHTML = list.map(function(f){
+                    const obtained = !!f.unlocked;
+                    // 管理员不受剪影/虚化限制，未获得也直接显示真实图与名字
+                    const visible = obtained || isAdmin;
+                    const selected = !!(selId && selId === f.id);
+                    const kindCls = f.kind==='hidden' ? ' bb-hidden' : '';
+                    // 未获得（非管理员）：用真实图做纯黑剪影 + 虚化，只看得到轮廓，看不到真实样子
+                    const inner = visible
+                        ? '<img src="'+bbFigSrc(f)+'" alt="" loading="lazy">'
+                        : '<img src="'+bbFigSrc(f)+'" alt="" class="bb-lockimg"><span class="bb-cab-lock">未获得</span>';
+                    return '<div class="bb-cab-item'+(selected?' selected':'')+(visible?'':' locked')+kindCls+'" data-id="'+bbEsc(f.id)+'">'
+                        + '<div class="bb-cab-thumb">'+inner+'</div>'
+                        + '<div class="bb-cab-name">'+(visible?bbEsc(f.name):'？？？')+'</div>'
+                        + '<div class="bb-cab-kind">'+(f.kind==='hidden'?'隐藏款':'普通款')+'</div>'
+                        + '</div>';
+                }).join('');
+                Array.prototype.forEach.call(grid.querySelectorAll('.bb-cab-item'), function(el){
+                    el.onclick = function(){
+                        const f = list.find(x=>x.id === el.dataset.id);
+                        if (!f) return;
+                        if (!f.unlocked && !isAdmin){ showToast('该形象尚未获得，去开启星际盲盒吧'); return; }
+                        bbModalSelId = f.id; // 单击只选中高亮，切换由底部「切换」确认
+                        bbRenderCabinetGrid();
+                    };
+                });
+            }
+
+            // ---------- 盲盒舱：倒计时与开启 ----------
+            function bbCalcDue(){
+                stmInitState();
+                const cycle = Math.max(1, state.starman.box.cycleDays||7);
+                const bj = getBeijingNow();
+                const today0 = new Date(bj.getFullYear(), bj.getMonth(), bj.getDate());
+                // 锚点：上次交汇日期；缺省设为今天，首次打开从今天开始计时
+                let anchor = state.starman.box.lastDue;
+                if (!anchor){
+                    // 首次：以今天为锚点，第 N 天 12:00 到期后才获得 1 个盲盒
+                    anchor = formatDate(today0);
+                    state.starman.box.lastDue = anchor;
+                    saveState(true);
+                }
+                const ad = new Date(anchor+'T00:00:00');
+                const due = new Date(ad); due.setDate(due.getDate()+cycle); due.setHours(12,0,0,0); // 第 N 天 12:00 到期
+                const start = new Date(due); start.setDate(start.getDate()-1); start.setHours(0,0,0,0); // 前一日 00:00 开始倒计时
+                return { due:due, start:start, cycle:cycle, anchor:anchor };
+            }
+            // 倒计时到期：每个周期自动 +1 个待开启盲盒（可累积，按北京时间）
+            function bbGrantDueBoxes(){
+                stmInitState();
+                const box = state.starman.box;
+                const cycle = Math.max(1, box.cycleDays||7);
+                if (!box.lastDue) return;
+                let changed = false, guard = 0;
+                while (guard++ < 400){
+                    const ad = new Date(box.lastDue+'T00:00:00');
+                    const due = new Date(ad); due.setDate(due.getDate()+cycle); due.setHours(12,0,0,0);
+                    if (due.getTime() > getBeijingNow().getTime()) break;
+                    box.pending = (box.pending||0) + 1;
+                    box.lastDue = formatDate(due);
+                    changed = true;
+                }
+                if (changed) saveState(true);
+            }
+            function bbFmt(sec){
+                sec = Math.max(0, sec|0);
+                const h = String(Math.floor(sec/3600)).padStart(2,'0');
+                const m = String(Math.floor((sec%3600)/60)).padStart(2,'0');
+                const s = String(sec%60).padStart(2,'0');
+                return h+':'+m+':'+s;
+            }
+            function bbRenderPod(){
+                const zone = document.getElementById('stmPodZone');
+                const cap = document.getElementById('stmPodCap');
+                const badge = document.getElementById('stmPodBadge');
+                const pod = document.getElementById('stmPod');
+                if (!zone) return;
+                bbGrantDueBoxes(); // 倒计时到期自动 +1
+                stmInitState();
+                const pending = state.starman.box.pending||0;
+                const bought = state.starman.box.bought||0;
+                const avail = pending + bought;
+                const c = bbCalcDue();
+                const bj = getBeijingNow();
+                const remain = Math.floor((c.due - bj)/1000);
+                let ready = avail > 0;
+                zone.classList.toggle('ready', ready);
+                if (badge){
+                    badge.textContent = avail;
+                    badge.classList.toggle('hidden', avail <= 0);
+                }
+                if (cap){
+                    if (avail > 0) cap.textContent = '可开启 ' + avail + ' 次';
+                    else if (remain > 86400){
+                        const days = Math.ceil(remain/86400);
+                        cap.textContent = '距下一次星轨交汇还有 '+days+' 天';
+                    } else cap.textContent = '距下一次星轨交汇还有 '+bbFmt(Math.max(0, remain));
+                }
+                if (pod) pod.classList.toggle('disabled', avail<=0);
+            }
+            function bbOnPodClick(){
+                stmInitState();
+                const avail = (state.starman.box.pending||0) + (state.starman.box.bought||0);
+                if (avail <= 0){ showToast('暂无可开启的盲盒，可到兑换商店兑换或等待星轨交汇'); return; }
+                showModal({
+                    title: '开启星际盲盒？',
+                    content: '消耗 1 个待开启盲盒，迎接一位新的星际访客。',
+                    confirmText: '开启',
+                    cancelText: '暂不',
+                    onConfirm: ()=>bbPlayOpen()
+                });
+            }
+            /* ---------- 盲盒舱：设置下一个盲盒获得天数（管理员） ---------- */
+            function bbOpenBoxSettingDialog(){
+                if (!isSuperAdmin()) return;
+                const cur = Math.max(1, state.starman.box.cycleDays||7);
+                showModal({
+                    title: '设置盲盒获得天数',
+                    contentHTML: '<label>下一个盲盒获得天数</label>'
+                        + '<input id="bbCycleDays" type="number" min="1" max="60" value="'+cur+'">'
+                        + '<p style="font-size:12px;color:var(--text-sub);font-weight:600;margin-top:8px;line-height:1.5">设置后，下一个盲盒将在该天数到期日 12:00（北京时间）开启，倒计时同步重置。</p>',
+                    confirmText: '保存',
+                    onConfirm: ()=>{
+                        const el = document.getElementById('bbCycleDays');
+                        const v = Math.max(1, Math.min(60, parseInt((el && el.value) || '', 10) || cur));
+                        state.starman.box.cycleDays = v;
+                        state.starman.box.lastDue = formatDate(getBeijingNow());
+                        saveState(true);
+                        bbRenderPod();
+                        showToast('已设置：'+v+' 天获得一个盲盒');
+                    }
+                });
+            }
+            /* ---------- 盲盒兑换：管理员编辑单价（1–50）与封面图 ---------- */
+            function bbOpenBlindBoxShopDialog(){
+                if (!(currentRole === 'admin' && isAdminAuthenticated)) return;
+                const cfg = getBlindBoxShop();
+                const root = document.getElementById('modalRoot');
+                if (!root) return;
+                const ov = document.createElement('div');
+                ov.className = 'modal-overlay';
+                const imgSrc = cfg.img || BB_BOX_WEBP;
+                ov.innerHTML = '<div class="modal-content" style="width:min(420px,92vw)">'
+                    + '<h3>编辑盲盒兑换</h3>'
+                    + '<label class="fig-field-label">每次兑换消耗星值</label>'
+                    + '<input id="bbShopCost" type="number" min="1" max="50" value="'+cfg.cost+'" style="width:100%;padding:10px 12px;border:1.5px solid var(--border-light);border-radius:12px;font-size:16px;font-weight:800;box-sizing:border-box;">'
+                    + '<label class="fig-field-label" style="margin-top:12px">封面图</label>'
+                    + '<div class="fig-preview" id="bbShopPrev" style="height:120px"><img src="'+imgSrc+'" alt=""></div>'
+                    + '<div class="fig-slot-actions" style="justify-content:flex-start"><button type="button" class="fig-mini-btn" id="bbShopPick">选择图片</button><button type="button" class="fig-mini-btn del" id="bbShopReset">恢复默认</button></div>'
+                    + '<input type="file" id="bbShopFile" accept="image/webp,image/png,image/jpeg" class="hidden">'
+                    + '<div class="modal-actions"><button class="btn-cancel" id="bbShopCancel">取消</button><button class="btn-confirm" id="bbShopSave">保存</button></div>'
+                    + '</div>';
+                root.appendChild(ov);
+                const close = ()=>ov.remove();
+                let pendingImg = null, resetImg = false;
+                const prev = ov.querySelector('#bbShopPrev');
+                const fileEl = ov.querySelector('#bbShopFile');
+                ov.querySelector('#bbShopPick').onclick = ()=>fileEl.click();
+                fileEl.onchange = ()=>{
+                    const fl = fileEl.files && fileEl.files[0]; fileEl.value='';
+                    if (!fl) return;
+                    if (fl.size > FIG_STATIC_MAX){ alert('图片请控制在 2MB 以内'); return; }
+                    pendingImg = fl; resetImg = false;
+                    prev.innerHTML = '<img src="'+URL.createObjectURL(fl)+'" alt="">';
+                };
+                ov.querySelector('#bbShopReset').onclick = ()=>{ pendingImg = null; resetImg = true; prev.innerHTML = '<img src="'+BB_BOX_WEBP+'" alt="">'; };
+                ov.querySelector('#bbShopCancel').onclick = close;
+                ov.onclick = (e)=>{ if (e.target===ov) close(); };
+                ov.querySelector('#bbShopSave').onclick = async function(){
+                    const btn = this;
+                    const costEl = ov.querySelector('#bbShopCost');
+                    let c = parseInt((costEl && costEl.value) || '', 10);
+                    if (!c || c < 1) c = 1;
+                    if (c > 50) c = 50;
+                    btn.disabled = true; btn.textContent = '保存中…';
+                    try {
+                        const cfg2 = getBlindBoxShop();
+                        if (pendingImg){
+                            let url = null;
+                            try { url = await stmUploadImage(pendingImg); } catch(e){ url = null; }
+                            cfg2.img = url || await stmFileToDataUrl(pendingImg);
+                        } else if (resetImg){
+                            cfg2.img = '';
+                        }
+                        cfg2.cost = c;
+                        saveState();
+                        close();
+                        renderShopPage();
+                        showToast('已保存盲盒兑换设置');
+                    } catch(e){ btn.disabled = false; btn.textContent = '保存'; alert('保存失败：'+(e.message||e)); }
+                };
+            }
+            // 倒计时每秒刷新（仅在第三页存在时）
+            let bbTimer = null;
+            function bbStartTimer(){
+                if (bbTimer) clearInterval(bbTimer);
+                bbTimer = setInterval(function(){
+                    if (currentView !== 'stats' || !document.getElementById('stmPodZone')) return;
+                    bbRenderPod();
+                }, 1000);
+            }
+
+            // ---------- 开盒动效 ----------
+            let bbOpenTimers = [];
+            function bbClearOpenTimers(){ bbOpenTimers.forEach(clearTimeout); bbOpenTimers=[]; }
+            function bbBuildSparkles(burst){
+                burst.innerHTML='';
+                const n = 70;
+                for (let i=0;i<n;i++){
+                    const s=document.createElement('span');
+                    s.className='bb-starfall';
+                    s.textContent = Math.random()>.28?'✦':'✧';
+                    s.style.left=(Math.random()*100)+'%';
+                    s.style.top='-24px';
+                    s.style.fontSize=(8+Math.random()*14).toFixed(0)+'px';
+                    s.style.animationDelay=(Math.random()*.9).toFixed(2)+'s';
+                    s.style.animationDuration=(1.6+Math.random()*1.6).toFixed(2)+'s';
+                    burst.appendChild(s);
+                }
+            }
+            function bbPlayOpen(){
+                stmInitState();
+                bbClearOpenTimers();
+                const list = getStarmanList();
+                const hiddenPool = list.filter(f=>f.kind==='hidden');
+                const normalPool = list.filter(f=>f.kind!=='hidden');
+                const isHidden = hiddenPool.length>0 && Math.random()<0.05;
+                const pool = isHidden ? hiddenPool : (normalPool.length?normalPool:list);
+                if (!pool.length){ showToast('请先新增盲盒形象'); return; }
+                const f = pool[Math.floor(Math.random()*pool.length)];
+                const isDup = !!f.unlocked;
+
+                // 消耗 1 个盲盒：优先消耗购买机会，保留倒计时获得的机会
+                if ((state.starman.box.bought||0) > 0){
+                    state.starman.box.bought = state.starman.box.bought - 1;
+                } else {
+                    state.starman.box.pending = Math.max(0, (state.starman.box.pending||0)-1);
+                }
+                saveState();
+                bbRenderPod();
+
+                // 构建开盒层
+                let layer = document.getElementById('bbOpenLayer');
+                if (!layer){
+                    layer = document.createElement('div');
+                    layer.id='bbOpenLayer'; layer.className='bb-open-layer';
+                    document.body.appendChild(layer);
+                }
+                layer.innerHTML = '<div class="bb-nebula"></div>'
+                    + '<button class="bb-skip" id="bbSkip" type="button">跳过动画</button>'
+                    + '<div class="bb-open-stage">'
+                    +   '<div class="bb-box" id="bbBox"><span class="bb-box-ring"></span><span class="bb-box-lid"></span><span class="bb-box-body"><i></i><i></i><b>✦</b></span><img class="bb-box-img" src="'+BB_BOX_WEBP+'" alt="盲盒" onerror="this.style.display=\'none\';this.parentNode.classList.add(\'box-fallback\')"></div>'
+                    +   '<div class="bb-burst" id="bbBurst"></div>'
+                    +   '<div class="bb-reveal" id="bbReveal">'
+                    +     '<div class="bb-descend" id="bbDescend">✦</div>'
+                    +     '<img class="bb-reveal-img" id="bbRevealImg" src="'+bbFigSrc(f)+'" alt="访客">'
+                    +     '<div class="bb-reveal-name" id="bbRevealName">'+bbEsc(f.name)+'</div>'
+                    +     '<div class="bb-idcard">'
+                    +       '<div class="bb-id-top"><span class="bb-id-no">'+bbEsc(f.no||('No.'+(getStarmanList().indexOf(f)+1)))+'</span><span class="bb-id-kind'+(isHidden?' hidden-kind':'')+'">'+(isHidden?'隐藏款':'普通款')+'</span></div>'
+                    +       '<div class="bb-id-name" id="bbIdName">'+bbEsc(f.name)+' · 限定</div>'
+                    +       '<div class="bb-id-meta" id="bbIdMeta">'+(isDup?'已存在 · 转换为 1 星值':'来自'+bbEsc(f.name)+'星系 · 星际访客')+'</div>'
+                    +     '</div>'
+                    +     '<div class="bb-reveal-actions">'
+                    +       '<button class="bb-btn-collect" id="bbCollect" type="button">'+(isDup?'领取 1 星值':'收入图鉴')+'</button>'
+                    +       '<button class="bb-btn-again" id="bbAgain" type="button">再抽一次</button>'
+                    +     '</div>'
+                    +   '</div>'
+                    + '</div>';
+                bbBuildSparkles(document.getElementById('bbBurst'));
+                layer.classList.remove('showing','step-charge','step-burst','step-reveal');
+                void layer.offsetWidth;
+                layer.classList.add('showing');
+
+                document.getElementById('bbSkip').onclick = ()=>bbSkipOpen();
+                document.getElementById('bbCollect').onclick = ()=>bbFinishDraw(f, isDup);
+                document.getElementById('bbAgain').onclick = ()=>{
+                    if (((state.starman.box.pending||0)+(state.starman.box.bought||0))<=0){ showToast('暂无待开启的盲盒'); return; }
+                    bbCloseOpen(); setTimeout(bbPlayOpen, 240);
+                };
+
+                bbOpenTimers.push(setTimeout(()=>layer.classList.add('step-charge'), 420));
+                bbOpenTimers.push(setTimeout(()=>layer.classList.add('step-burst'), 1650));
+                bbOpenTimers.push(setTimeout(()=>layer.classList.add('step-reveal'), 2500));
+            }
+            function bbSkipOpen(){
+                bbClearOpenTimers();
+                const layer=document.getElementById('bbOpenLayer');
+                if (layer) layer.classList.add('step-burst','step-reveal');
+            }
+            function bbCloseOpen(){
+                bbClearOpenTimers();
+                const layer=document.getElementById('bbOpenLayer');
+                if (layer) layer.classList.remove('showing','step-charge','step-burst','step-reveal');
+            }
+            function bbFinishDraw(f, isDup){
+                if (isDup){
+                    // 重复款：转换为 1 星值，计入本月额外奖励
+                    bbAddDupStar();
+                    bbCloseOpen();
+                    if (currentView==='stats') renderStatsPage();
+                    showToast('已存在「'+f.name+'」，转换为 1 星值 · 已计入本月额外奖励');
+                } else {
+                    f.unlocked = true;
+                    if ((state.starman.unlockedIds||[]).indexOf(f.id)===-1) state.starman.unlockedIds.push(f.id);
+                    saveState();
+                    bbCloseOpen();
+                    bbSetSelected(f, true);
+                    if (currentView==='stats') renderStatsPage();
+                    showToast('已收入图鉴：'+f.name);
+                }
             }
 
             function stmOpenFigureEditor(isAdd){
@@ -4737,6 +5616,191 @@
                     showToast((isAdd ? '已新增「'+name+'」' : '已保存「'+name+'」') + suffix);
                 };
             }
+
+            /* ---------- 展示柜：形象编辑（改名 + 静态图 + 隐藏/普通） ---------- */
+            function bbOpenFigureDialog(f){
+                if (!isSuperAdmin()) return;
+                const isAdd = !f;
+                const draft = {
+                    name: f ? f.name : '',
+                    img: f ? (f.img||null) : null,
+                    kind: f ? (f.kind==='hidden'?'hidden':'normal') : 'normal'
+                };
+                const pending = { img:null };
+                const root = document.getElementById('modalRoot');
+                const ov = document.createElement('div');
+                ov.className='modal-overlay';
+                ov.innerHTML = '<div class="modal-content fig-editor">'
+                    + '<h3>'+(isAdd?'新增盲盒形象':'编辑盲盒形象')+'</h3>'
+                    + '<div class="fig-editor-body">'
+                    +   '<label class="fig-field-label">形象名称</label>'
+                    +   '<input id="bbFigName" class="fig-name-input" type="text" maxlength="20" placeholder="输入形象名称" value="'+bbEsc(draft.name)+'">'
+                    +   '<label class="fig-field-label">款式</label>'
+                    +   '<div class="bb-kind-seg"><button type="button" data-kind="normal" class="'+(draft.kind==='normal'?'active':'')+'">普通款</button><button type="button" data-kind="hidden" class="'+(draft.kind==='hidden'?'active':'')+'">隐藏款</button></div>'
+                    +   '<div class="fig-days-hint">隐藏款抽中概率约 5%，普通款共享 95%。</div>'
+                    +   '<label class="fig-field-label">静态形象图</label>'
+                    +   '<div class="fig-preview" id="bbFigPrev">'+(draft.img?'<img src="'+draft.img+'" alt="">':'<span class="fig-empty">未上传</span>')+'</div>'
+                    +   '<div class="fig-slot-actions" style="justify-content:flex-start"><button type="button" class="fig-mini-btn" id="bbFigPick">选择图片</button></div>'
+                    +   '<input type="file" id="bbFigFile" accept="image/webp,image/png,image/jpeg" class="hidden">'
+                    +   '<div class="fig-tip">该静态图即为此形象的默认表情，同时展示在下方展示柜。首次上传建议用静态图，之后可在上方补表情。</div>'
+                    + '</div>'
+                    + '<div class="modal-actions"><button class="btn-cancel" id="bbFigCancel">取消</button><button class="btn-confirm" id="bbFigSave">保存</button></div>'
+                    + '</div>';
+                root.appendChild(ov);
+                const close = ()=>{ ov.remove(); bbRenderCabinetGrid(); };
+                ov.querySelectorAll('.bb-kind-seg button').forEach(function(b){
+                    b.onclick = function(){
+                        draft.kind = b.dataset.kind;
+                        ov.querySelectorAll('.bb-kind-seg button').forEach(function(x){ x.classList.toggle('active', x===b); });
+                    };
+                });
+                const pick = ov.querySelector('#bbFigPick'), fileEl = ov.querySelector('#bbFigFile');
+                if (pick) pick.onclick = ()=>fileEl.click();
+                if (fileEl) fileEl.onchange = ()=>{
+                    const fl = fileEl.files && fileEl.files[0]; fileEl.value='';
+                    if (!fl) return;
+                    if (fl.size > FIG_STATIC_MAX){ alert('图片请控制在 2MB 以内'); return; }
+                    pending.img = fl;
+                    ov.querySelector('#bbFigPrev').innerHTML = '<img src="'+URL.createObjectURL(fl)+'" alt="">';
+                };
+                ov.querySelector('#bbFigCancel').onclick = close;
+                ov.onclick = function(e){ if (e.target===ov) close(); };
+                ov.querySelector('#bbFigSave').onclick = async function(){
+                    const btn = this;
+                    const nameEl = ov.querySelector('#bbFigName');
+                    const name = (nameEl && nameEl.value.trim()) || '星星人';
+                    btn.disabled=true; btn.textContent='保存中…';
+                    try {
+                        await fetchCloudState();
+                        if (pending.img){
+                            let url=null;
+                            try { url = await stmUploadImage(pending.img); } catch(e){ url=null; }
+                            draft.img = url || await stmFileToDataUrl(pending.img);
+                        }
+                        if (isAdd){
+                            const id = 'custom_'+Date.now();
+                            const nf = {
+                                id:id, name:name, no:'No.'+String(getStarmanList().length+1).padStart(3,'0'),
+                                days:1, kind:draft.kind, img:draft.img, animImg:null,
+                                unlocked:false, exprIndex:0, custom:true,
+                                expressions:[{ id:'ex_'+id+'_0', name:'默认', img:draft.img, animImg:null, days:1 }]
+                            };
+                            getStarmanList().push(nf);
+                            bbSetSelected(nf, true);
+                            bbModalSelId = nf.id;
+                        } else {
+                            const fresh = getStarmanList().find(x=>x.id===f.id) || f;
+                            fresh.name = name;
+                            fresh.kind = draft.kind;
+                            if (draft.img){
+                                fresh.img = draft.img;
+                                // 默认表情（第一个）与展示馆静态图保持同一张，换静态图自动同步
+                                if (fresh.expressions && fresh.expressions.length){
+                                    fresh.expressions[0].img = draft.img;
+                                }
+                            }
+                        }
+                        saveState(); close();
+                        if (currentView==='stats') renderStatsPage();
+                        showToast(isAdd?('已新增「'+name+'」'):('已保存「'+name+'」'));
+                    } catch(e){ btn.disabled=false; btn.textContent='保存'; alert('保存失败：'+(e.message||e)); }
+                };
+            }
+
+            /* ---------- 上方：新增/编辑表情（表情名 + 静态图 + 动态图 + 解锁天数） ---------- */
+            function bbOpenExprEditor(f, editExpr){
+                if (!isSuperAdmin()) return;
+                f = f || bbGetSelected();
+                if (!f) return;
+                const isEdit = !!editExpr;
+                const draft = {
+                    name: isEdit ? editExpr.name : '',
+                    img: isEdit ? (editExpr.img||null) : null,
+                    animImg: isEdit ? (editExpr.animImg||null) : null,
+                    days: isEdit ? (editExpr.days||1) : (stmCalcDays()+1)
+                };
+                const pending = { img:null, animImg:null };
+                const ov = document.createElement('div');
+                ov.className='modal-overlay';
+                ov.innerHTML = '<div class="modal-content fig-editor">'
+                    + '<h3>'+(isEdit?'编辑表情':'新增微表情')+' · '+bbEsc(f.name)+'</h3>'
+                    + '<div class="fig-editor-body">'
+                    +   '<label class="fig-field-label">表情名称</label>'
+                    +   '<input id="bbExName" class="fig-name-input" type="text" maxlength="20" placeholder="如：开心、睡觉" value="'+bbEsc(draft.name)+'">'
+                    +   '<label class="fig-field-label">解锁累计天数</label>'
+                    +   '<div class="fig-days-row"><input id="bbExDays" type="range" min="1" max="60" step="1" value="'+draft.days+'"><span class="fig-days-val" id="bbExDaysVal">'+draft.days+' 天</span></div>'
+                    +   '<div class="fig-days-hint">累计完美打卡达到该天数后解锁此表情（1–60 天）。</div>'
+                    +   '<div class="fig-row">'
+                    +     '<div class="fig-slot"><div class="fig-slot-title">静态图</div><div class="fig-preview" id="bbExStaticPrev">'+(draft.img?'<img src="'+draft.img+'" alt="">':'<span class="fig-empty">未上传</span>')+'</div><div class="fig-slot-actions"><button type="button" class="fig-mini-btn" id="bbExStaticPick">选择</button><button type="button" class="fig-mini-btn del" id="bbExStaticDel">删除</button></div><input type="file" id="bbExStaticFile" accept="image/webp,image/png,image/jpeg" class="hidden"></div>'
+                    +     '<div class="fig-slot"><div class="fig-slot-title">动态图</div><div class="fig-preview" id="bbExAnimPrev">'+(draft.animImg?'<img src="'+draft.animImg+'" alt="">':'<span class="fig-empty">未上传</span>')+'</div><div class="fig-slot-actions"><button type="button" class="fig-mini-btn" id="bbExAnimPick">选择</button><button type="button" class="fig-mini-btn del" id="bbExAnimDel">删除</button></div><input type="file" id="bbExAnimFile" accept="image/webp" class="hidden"></div>'
+                    +   '</div>'
+                    +   '<div class="fig-tip">有动态图优先播放，否则显示静态图，都没有则回退到形象默认图。</div>'
+                    + '</div>'
+                    + '<div class="modal-actions"><button class="btn-cancel" id="bbExCancel">取消</button><button class="btn-confirm" id="bbExSave">保存</button></div>'
+                    + '</div>';
+                document.getElementById('modalRoot').appendChild(ov);
+                const close = ()=>ov.remove();
+                const daysEl = ov.querySelector('#bbExDays');
+                if (daysEl) daysEl.oninput = ()=>{ draft.days=parseInt(daysEl.value,10)||1; ov.querySelector('#bbExDaysVal').textContent=draft.days+' 天'; };
+                const bindPick = (pickId, fileId, key, max, prevId)=>{
+                    const p=ov.querySelector('#'+pickId), fe=ov.querySelector('#'+fileId);
+                    if (p) p.onclick=()=>fe.click();
+                    if (fe) fe.onchange=()=>{
+                        const fl=fe.files&&fe.files[0]; fe.value='';
+                        if (!fl) return;
+                        if (fl.size>max){ alert('图片请控制在 2MB 以内'); return; }
+                        pending[key]=fl; ov.querySelector('#'+prevId).innerHTML='<img src="'+URL.createObjectURL(fl)+'" alt="">';
+                    };
+                };
+                bindPick('bbExStaticPick','bbExStaticFile','img',FIG_STATIC_MAX,'bbExStaticPrev');
+                bindPick('bbExAnimPick','bbExAnimFile','animImg',FIG_ANIM_MAX,'bbExAnimPrev');
+                const bindDel = (id,key,prevId)=>{ const b=ov.querySelector('#'+id); if(b) b.onclick=()=>{ draft[key]=null; pending[key]=null; ov.querySelector('#'+prevId).innerHTML='<span class="fig-empty">未上传</span>'; }; };
+                bindDel('bbExStaticDel','img','bbExStaticPrev');
+                bindDel('bbExAnimDel','animImg','bbExAnimPrev');
+                ov.querySelector('#bbExCancel').onclick=close;
+                ov.onclick=function(e){ if(e.target===ov) close(); };
+                ov.querySelector('#bbExSave').onclick = async function(){
+                    const btn=this;
+                    const name=(ov.querySelector('#bbExName').value.trim()); // 留空即留空，不再兜底「表情」
+                    btn.disabled=true; btn.textContent='保存中…';
+                    try {
+                        await fetchCloudState();
+                        const fresh = getStarmanList().find(x=>x.id===f.id);
+                        const target = fresh || f;
+                        if (!Array.isArray(target.expressions)) target.expressions=[];
+                        for (const key of ['img','animImg']){
+                            if (pending[key]){
+                                let url=null;
+                                try { url=await stmUploadImage(pending[key]); } catch(e){ url=null; }
+                                draft[key]=url || await stmFileToDataUrl(pending[key]);
+                            }
+                        }
+                        if (isEdit){
+                            const ex = target.expressions.find(x=>x.id===editExpr.id) || editExpr;
+                            ex.name=name; ex.days=draft.days;
+                            if (draft.img) ex.img=draft.img;
+                            if (draft.animImg) ex.animImg=draft.animImg;
+                        } else {
+                            const id='ex_'+target.id+'_'+Date.now();
+                            target.expressions.push({ id:id, name:name, img:draft.img, animImg:draft.animImg, days:draft.days });
+                            target.exprIndex = target.expressions.length-1;
+                        }
+                        saveState(); close(); bbRenderTop(false);
+                        showToast((isEdit?'已保存表情':'已新增表情')+(name?'「'+name+'」':''));
+                    } catch(e){ btn.disabled=false; btn.textContent='保存'; alert('保存失败：'+(e.message||e)); }
+                };
+            }
+
+            /* ---------- 上方：换图弹窗（标题只显星人名，第一栏改表情名，不改星人名） ---------- */
+            function bbOpenChangeImgDialog(){
+                if (!isSuperAdmin()) return;
+                const f = bbGetSelected();
+                if (!f) return;
+                const e = bbCurExpr(f);
+                if (!e){ showToast('该形象暂无表情可换图'); return; }
+                bbOpenExprEditor(f, e);
+            }
+
             init();
         })();
     </script>
