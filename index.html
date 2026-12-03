@@ -1586,10 +1586,12 @@
         .bb-kind-seg button{flex:1;border:1px solid var(--border-light);border-radius:12px;background:#fff;color:var(--text-sub);
             font-size:12px;font-weight:800;padding:8px;cursor:pointer}
         .bb-kind-seg button.active{border-color:var(--accent);background:var(--accent);color:#fff}
-        /* 横屏内嵌展示馆：左列较窄，用 3 列对齐；弹窗仍保持 6 列 */
+        /* 横屏内嵌展示馆：一排 6 个，超过 6 个才横向滚动，≤6 个不滑；弹窗仍保持 6 列 */
         @media (orientation: landscape){
             #statsPageContent .bb-cab{margin:0}
-            #statsPageContent .bb-cab-grid{grid-template-columns:repeat(3,1fr)}
+            #statsPageContent .bb-cab-grid{display:flex;flex-wrap:nowrap;grid-template-columns:none;gap:8px;
+                overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+            #statsPageContent .bb-cab-grid .bb-cab-item{flex:0 0 calc((100% - 40px)/6);min-width:0}
             .bb-cab-modal .bb-cab-grid{grid-template-columns:repeat(6,1fr)}
         }
         /* iPad / 横屏（含宽屏）：默认展开展示柜；按钮保留，可收起/再次展开 */
@@ -1606,26 +1608,21 @@
             radial-gradient(circle at 70% 60%,rgba(150,110,220,.22),transparent 42%);
             animation:bbNebula 14s linear infinite;pointer-events:none}
         @keyframes bbNebula{to{transform:rotate(360deg)}}
-        .bb-skip{position:absolute;top:18px;right:18px;z-index:30;border:1px solid rgba(255,255,255,.4);border-radius:16px;
-            background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-weight:800;padding:7px 14px;cursor:pointer}
         .bb-open-stage{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%}
-        .bb-box{position:relative;width:140px;height:140px;display:grid;place-items:center;
-            filter:drop-shadow(0 18px 30px rgba(0,0,0,.45));transition:transform .3s ease}
-        /* 黄色五角星星盒：纯 CSS，不再依赖云端图 */
-        .bb-starbox{position:relative;z-index:3;width:132px;height:132px;
-            background:linear-gradient(160deg,#fff0a8,#ffcf47 45%,#f7a51e 78%,#e8890c);
-            clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
-            display:grid;place-items:center}
-        .bb-starbox:after{content:'';position:absolute;inset:14%;
-            background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%);
-            clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-        .bb-starbox b{position:relative;z-index:4;color:#fff8dc;font-size:30px;text-shadow:0 2px 8px rgba(180,110,0,.6)}
-        .bb-box .bb-box-lid,.bb-box .bb-box-body,.bb-box .bb-box-img{display:none}
-        .bb-box-ring{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,220,140,.55);border-top-color:transparent;
-            animation:podSpin 5s linear infinite}
-        .bb-burst{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-        .bb-starfall{position:absolute;color:#FFF3C4;opacity:0;animation:bbStarFall linear forwards;text-shadow:0 0 10px rgba(255,220,140,.9)}
-        @keyframes bbStarFall{0%{opacity:0;transform:translateY(-30px) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translateY(85vh) rotate(300deg)}}
+        /* 开盒前半段：动态 WEBP（透明底，缩小一倍，居中），只播一次 */
+        .bb-webp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+            width:210px;height:277px;max-width:60vw;object-fit:contain;z-index:6;
+            transition:opacity .35s ease,transform .4s cubic-bezier(.4,0,.2,1);pointer-events:none}
+        .bb-webp.fade{opacity:0;transform:translate(-50%,-50%) scale(.55)}
+        .bb-webp.hidden{display:none}
+        /* 衔接光点：WEBP 收拢到中心后闪一下，再绽放成人物 */
+        .bb-bridge{position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;
+            background:#fff6d8;box-shadow:0 0 26px 12px rgba(255,224,150,.85),0 0 60px 26px rgba(255,190,80,.45);
+            transform:translate(-50%,-50%) scale(0);opacity:0;z-index:10;pointer-events:none}
+        .bb-bridge.flash{animation:bbBridge .55s cubic-bezier(.2,.9,.3,1.2)}
+        @keyframes bbBridge{0%{transform:translate(-50%,-50%) scale(0);opacity:0}
+            45%{transform:translate(-50%,-50%) scale(1.7);opacity:1}
+            100%{transform:translate(-50%,-50%) scale(2.4);opacity:0}}
         .bb-reveal{position:relative;z-index:20;display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(30px);
             transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.3,1.2)}
         .bb-descend{position:absolute;top:-46px;left:50%;transform:translateX(-50%);color:#FFF3C4;font-size:40px;opacity:.9;display:none}
@@ -1644,13 +1641,7 @@
         .bb-btn-collect,.bb-btn-again{border:none;border-radius:14px;font-size:13px;font-weight:900;padding:11px 18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
         .bb-btn-collect{background:linear-gradient(135deg,#ffd36a,#ffab3d);color:#5a3a12;box-shadow:0 6px 16px rgba(255,170,60,.35)}
         .bb-btn-again{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)}
-        /* 开盒阶段：星星盒抖动 → 发光爆开 → 消失 */
-        .bb-open-layer.step-charge .bb-box{animation:bbShake .5s ease-in-out infinite}
-        @keyframes bbShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-10px) rotate(-6deg)}75%{transform:translateX(10px) rotate(6deg)}}
-        .bb-open-layer.step-burst .bb-box{animation:bbStarBurst .85s ease-out forwards}
-        @keyframes bbStarBurst{0%{transform:scale(1.1) rotate(0)}60%{transform:scale(1.35) rotate(24deg)}100%{transform:scale(1.5) rotate(40deg)}}
-        .bb-open-layer.step-burst .bb-starbox{filter:drop-shadow(0 0 26px rgba(255,214,90,.95))}
-        .bb-open-layer.step-reveal .bb-box{opacity:0;transform:scale(.6);transition:opacity .4s ease,transform .4s ease}
+        /* 揭晓阶段：WEBP 已收拢消失，人物在正中心弹出；两者不同屏 */
         .bb-open-layer.step-reveal .bb-reveal{opacity:1;transform:none}
         .bb-open-layer.step-reveal .bb-descend{display:block;animation:bbDescend .9s ease-out}
         @keyframes bbDescend{0%{opacity:0;transform:translate(-50%,-40px) scale(.6)}60%{opacity:1;transform:translate(-50%,0) scale(1.2)}100%{opacity:0;transform:translate(-50%,14px) scale(1)}}
@@ -4648,6 +4639,8 @@
             };
             // 开盒动画：自定义动态 WebP（上传到 supabase starman-images 桶，文件名 blindbox_box.webp）
             const BB_BOX_WEBP = 'https://skgxcnnagfgwfrccwwrx.supabase.co/storage/v1/object/public/starman-images/blindbox_box.webp';
+            // 开盒前半段动画：动态 WEBP（只播一次，透明底），独立于商店封面图
+            const BB_OPEN_WEBP = 'https://skgxcnnagfgwfrccwwrx.supabase.co/storage/v1/object/public/starman-images/blindbox_open_anim.webp';
             function getStarmanList(){
                 stmInitState();
                 if (!state) return STARMAN_LIST;
@@ -5342,11 +5335,9 @@
                     +   '</span>'
                     + '</div>'
                     + '<div class="bb-cab-grid" id="bbCabGrid"></div>'
-                    + '<div class="modal-actions"><button class="btn-cancel" id="bbCabCancel" type="button">取消</button><button class="btn-confirm" id="bbCabSwitch" type="button">切换</button></div>'
                     + '</div>';
                 root.appendChild(ov);
                 const close = ()=>{ bbModalSelId = null; ov.remove(); };
-                ov.querySelector('#bbCabCancel').onclick = close;
                 ov.onclick = function(e){ if (e.target===ov) close(); };
                 const add = ov.querySelector('#bbAddFig');
                 if (add) add.onclick = ()=>bbOpenFigureDialog(null);
@@ -5356,15 +5347,6 @@
                     const f = list.find(x=>x.id === bbModalSelId) || bbGetSelected();
                     if (!f) return;
                     bbOpenFigureDialog(f);
-                };
-                const sw = ov.querySelector('#bbCabSwitch');
-                if (sw) sw.onclick = ()=>{
-                    const list = getStarmanList();
-                    const f = list.find(x=>x.id === bbModalSelId) || bbGetSelected() || list[0];
-                    if (!f){ close(); return; }
-                    bbSetSelected(f, true);
-                    showToast('切换'+f.name);
-                    close();
                 };
                 bbRenderCabinetGrid();
             }
@@ -5406,11 +5388,12 @@
                         const f = list.find(x=>x.id === el.dataset.id);
                         if (!f) return;
                         if (!stmIsUnlocked(f) && !isAdmin){ showToast('该形象尚未获得，去开启星际盲盒吧'); return; }
+                        // 家长 / 儿童 / 管理员统一：点一下形象直接切换，立即生效
+                        bbSetSelected(f, true);
                         if (inModal){
-                            bbModalSelId = f.id; // 弹窗：单击只选中高亮，切换由底部「切换」确认
-                            bbRenderCabinetGrid();
-                        } else {
-                            bbSetSelected(f, true); // 横屏内嵌：点一下直接切换上方图鉴卡
+                            bbModalSelId = null;
+                            const ov = grid.closest('.modal-overlay');
+                            if (ov) ov.remove();
                         }
                     };
                 });
@@ -5426,7 +5409,10 @@
                             f.unlocked = true;
                             if ((state.starman.unlockedIds||[]).indexOf(f.id) === -1) state.starman.unlockedIds.push(f.id);
                         } else {
+                            // 锁回去 = 从 unlockedIds 移除，儿童端重新变回「未获得」剪影；后续抽盲盒还能再抽中再解锁
                             f.locked = true;
+                            f.unlocked = false;
+                            state.starman.unlockedIds = (state.starman.unlockedIds||[]).filter(function(id){ return id !== f.id; });
                         }
                         saveState();
                         bbRenderTop(false);
@@ -5608,21 +5594,6 @@
             // ---------- 开盒动效 ----------
             let bbOpenTimers = [];
             function bbClearOpenTimers(){ bbOpenTimers.forEach(clearTimeout); bbOpenTimers=[]; }
-            function bbBuildSparkles(burst){
-                burst.innerHTML='';
-                const n = 70;
-                for (let i=0;i<n;i++){
-                    const s=document.createElement('span');
-                    s.className='bb-starfall';
-                    s.textContent = Math.random()>.28?'✦':'✧';
-                    s.style.left=(Math.random()*100)+'%';
-                    s.style.top='-24px';
-                    s.style.fontSize=(8+Math.random()*14).toFixed(0)+'px';
-                    s.style.animationDelay=(Math.random()*.9).toFixed(2)+'s';
-                    s.style.animationDuration=(1.6+Math.random()*1.6).toFixed(2)+'s';
-                    burst.appendChild(s);
-                }
-            }
             let bbOpening = false;
             function bbPlayOpen(){
                 stmInitState();
@@ -5683,10 +5654,10 @@
                 }
                 layer.innerHTML = '<div class="bb-nebula"></div>'
                     + '<div class="bb-open-stage">'
-                    +   '<div class="bb-box" id="bbBox"><span class="bb-box-ring"></span><div class="bb-starbox"><b>✦</b></div></div>'
-                    +   '<div class="bb-burst" id="bbBurst"></div>'
+                    +   '<img class="bb-webp" id="bbWebp" src="'+BB_OPEN_WEBP+'" alt="开盒动画">'
+                    +   '<div class="bb-bridge" id="bbBridge"></div>'
                     +   '<div class="bb-reveal" id="bbReveal">'
-                    +     '<div class="bb-descend" id="bbDescend">✦</div>'
+                    +     '<div class="bb-descend">✦</div>'
                     +     '<img class="bb-reveal-img" id="bbRevealImg" src="'+bbFigSrc(f)+'" alt="访客">'
                     +     '<div class="bb-reveal-name" id="bbRevealName">'+bbEsc(f.name)+'</div>'
                     +     '<div class="bb-idcard">'
@@ -5699,28 +5670,43 @@
                     +     '</div>'
                     +   '</div>'
                     + '</div>';
-                bbBuildSparkles(document.getElementById('bbBurst'));
-                layer.classList.remove('showing','step-charge','step-burst','step-reveal');
+                layer.classList.remove('showing','step-reveal');
                 void layer.offsetWidth;
                 layer.classList.add('showing');
+                const webp = document.getElementById('bbWebp');
+                const bridge = document.getElementById('bbBridge');
+                let revealed = false;
+                function bbRevealFigure(){
+                    if (revealed) return;
+                    revealed = true;
+                    layer.classList.add('step-reveal');
+                    if (webp) webp.classList.add('hidden');
+                }
+                // WEBP 只播一次（3.9s）：播完向中心收拢 → 光点闪 → 人物揭晓，WEBP 彻底隐藏（与人物不同屏）
+                function bbScheduleReveal(){
+                    bbOpenTimers.push(setTimeout(()=>{ if (webp) webp.classList.add('fade'); }, 3900));
+                    bbOpenTimers.push(setTimeout(()=>{ if (bridge) bridge.classList.add('flash'); }, 4220));
+                    bbOpenTimers.push(setTimeout(bbRevealFigure, 4400));
+                }
+                if (webp && webp.complete && webp.naturalWidth > 0){
+                    bbScheduleReveal(); // 已缓存：直接计时
+                } else if (webp){
+                    // 等 WEBP 加载完成才计时，避免网络慢时动画没播完就被淡出
+                    webp.onload = ()=>{ webp.onload=null; webp.onerror=null; bbScheduleReveal(); };
+                    webp.onerror = ()=>{ webp.onload=null; webp.onerror=null; bbRevealFigure(); }; // 加载失败直接揭晓，不卡住
+                    bbOpenTimers.push(setTimeout(bbRevealFigure, 12000)); // 兜底：防止 load 事件丢失
+                } else {
+                    bbRevealFigure();
+                }
 
                 document.getElementById('bbDone').onclick = ()=>{ bbCloseOpen(); };
                 layer.onclick = function(e){ if (e.target === layer) bbCloseOpen(); };
-
-                bbOpenTimers.push(setTimeout(()=>layer.classList.add('step-charge'), 420));
-                bbOpenTimers.push(setTimeout(()=>layer.classList.add('step-burst'), 1650));
-                bbOpenTimers.push(setTimeout(()=>layer.classList.add('step-reveal'), 2500));
-            }
-            function bbSkipOpen(){
-                bbClearOpenTimers();
-                const layer=document.getElementById('bbOpenLayer');
-                if (layer) layer.classList.add('step-burst','step-reveal');
             }
             function bbCloseOpen(){
                 bbClearOpenTimers();
                 bbOpening = false;
                 const layer=document.getElementById('bbOpenLayer');
-                if (layer) layer.classList.remove('showing','step-charge','step-burst','step-reveal');
+                if (layer) layer.classList.remove('showing','step-reveal');
                 bbRenderPod();
                 if (currentView === 'stats') renderStatsPage();
             }
