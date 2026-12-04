@@ -1183,6 +1183,11 @@
             font-size: 16px; font-weight: 700; padding: 0 14px; margin-bottom: 14px; outline: none;
         }
         .fig-name-input:focus { border-color: var(--accent); }
+        /* 表情名称 + 删除按钮同一行 */
+        .fig-name-row { display: flex; gap: 8px; align-items: center; }
+        .fig-name-row .fig-name-input { flex: 1; min-width: 0; margin-bottom: 14px; }
+        .fig-ex-del { flex: 0 0 auto; height: 46px; margin-bottom: 14px; padding: 0 14px; border: 1.5px solid #e5484d; border-radius: 12px; background: #fff; color: #e5484d; font-size: 14px; font-weight: 900; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .fig-ex-del:active { transform: scale(.94); }
         .fig-row { display: flex; gap: 12px; }
         .fig-slot { flex: 1; min-width: 0; }
         .fig-slot-title { font-size: 13px; font-weight: 800; color: var(--text-sub); margin-bottom: 6px; }
@@ -1565,6 +1570,9 @@
         .bb-cab-head-actions{display:flex;align-items:center;gap:8px}
         .bb-cab-edit{border:1.5px solid var(--accent);border-radius:14px;background:#fff;color:var(--accent);font-size:12px;font-weight:900;padding:5px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
         .bb-cab-edit:active{transform:scale(.94)}
+        /* 管理员专属：删除形象按钮（红色） */
+        .bb-cab-del{border:1.5px solid #e5484d;border-radius:14px;background:#fff;color:#e5484d;font-size:12px;font-weight:900;padding:5px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+        .bb-cab-del:active{transform:scale(.94)}
         .bb-cab-tip{font-size:11px;color:var(--text-sub);font-weight:600;line-height:1.5;margin-bottom:10px}
         /* 展示馆弹窗 */
         .bb-cab-modal{width:min(680px,92vw);max-height:82vh;overflow-y:auto;position:relative}
@@ -3552,6 +3560,11 @@
                     bbRenderCabinetGrid();
                     const addBtn = document.getElementById('bbAddFig');
                     if (addBtn) addBtn.onclick = ()=>bbOpenFigureDialog(null);
+                    const delBtn = document.getElementById('bbDelFig');
+                    if (delBtn) delBtn.onclick = ()=>{
+                        const cur = bbGetSelected();
+                        if (cur) bbDeleteFigure(cur.id);
+                    };
                     const editBtn = document.getElementById('bbEditFig');
                     if (editBtn) editBtn.onclick = ()=>{
                         const cur = bbGetSelected();
@@ -4568,7 +4581,7 @@
                 if (typeof state.shopBlindBox.cost !== 'number' || state.shopBlindBox.cost < 1) state.shopBlindBox.cost = 1;
                 if (state.shopBlindBox.cost > 50) state.shopBlindBox.cost = 50;
                 if (typeof state.shopBlindBox.img !== 'string') state.shopBlindBox.img = '';
-                // 当前选中的展示柜星人 ID（跨设备同步，静默不播动画）
+                // 旧版选中 ID 字段（已废弃，仅为兼容旧数据结构保留；现选中态存本机 localStorage）
                 if (typeof s.selectedId !== 'string') s.selectedId = '';
                 // 重复盲盒转星值记录（按日期，计入本月额外奖励）
                 if (!Array.isArray(s.dupStarLog)) s.dupStarLog = [];
@@ -4824,6 +4837,7 @@
                     <div class="bb-cab-head">
                         <span>展示柜 · 盲盒形象 <b id="bbCabCount">0</b> 位</span>
                         <span class="bb-cab-head-actions">
+                            ${isAdmin?'<button class="bb-cab-del" id="bbDelFig" type="button">删除</button>':''}
                             ${isAdmin?'<button class="bb-cab-edit" id="bbEditFig" type="button">编辑</button>':''}
                             <button class="bb-cab-add ${isAdmin?'':'hidden'}" id="bbAddFig" type="button">+ 新增</button>
                         </span>
@@ -4889,18 +4903,30 @@
                 img.alt = item.name;
             }
 
-            // 当前选中的展示柜星人（跨设备同步选中态，ID 关联，改名不影响）
+            // 当前选中的展示柜星人：选中态以「本机」为准，各设备互不干扰（不随云端同步）
+            // 只存本机 localStorage；首次打开 / 记录失效 / 记录的角色被删 → 默认回到星星人 daze
+            const LOCAL_SELECTED_KEY = 'star_task_selected_local';
+            function bbGetLocalSelectedId(){
+                try { return localStorage.getItem(LOCAL_SELECTED_KEY) || ''; } catch(e){ return ''; }
+            }
+            function bbSetLocalSelectedId(id){
+                try { localStorage.setItem(LOCAL_SELECTED_KEY, id || ''); } catch(e){}
+            }
             function bbGetSelected(){
                 stmInitState();
                 const list = getStarmanList();
-                let f = list.find(x=>x.id === state.starman.selectedId);
-                if (!f) f = list.find(x=>stmIsUnlocked(x)) || list[0];
+                let id = bbGetLocalSelectedId();
+                let f = id ? list.find(x=>x.id === id) : null;
+                if (!f){
+                    // 星星人为基础默认；其次第一个已解锁；再其次第一个
+                    f = list.find(x=>x.id === 'daze') || list.find(x=>stmIsUnlocked(x)) || list[0];
+                    if (f) bbSetLocalSelectedId(f.id);
+                }
                 return f || null;
             }
             function bbSetSelected(f, silent){
                 if (!f) return;
-                state.starman.selectedId = f.id; // 静默同步：只写状态、不播动画
-                saveState();
+                bbSetLocalSelectedId(f.id); // 只写本机，不推云端
                 bbRenderTop(false);
                 bbRenderCabinetGrid();
             }
@@ -5350,6 +5376,7 @@
                     + '<h3>星星人展示柜</h3>'
                     + '<div class="bb-cab-modal-head"><span>盲盒形象 <b id="bbCabCount">0</b> 位</span>'
                     +   '<span class="bb-cab-head-actions">'
+                    +     (isAdmin ? '<button class="bb-cab-del" id="bbDelFig" type="button">删除</button>' : '')
                     +     (isAdmin ? '<button class="bb-cab-edit" id="bbEditFig" type="button">编辑</button>' : '')
                     +     (isAdmin ? '<button class="bb-cab-add" id="bbAddFig" type="button">+ 新增</button>' : '')
                     +   '</span>'
@@ -5363,6 +5390,11 @@
                 if (closeBtn) closeBtn.onclick = close;
                 const add = ov.querySelector('#bbAddFig');
                 if (add) add.onclick = ()=>bbOpenFigureDialog(null);
+                const del = ov.querySelector('#bbDelFig');
+                if (del) del.onclick = ()=>{
+                    const id = bbModalSelId || (bbGetSelected() ? bbGetSelected().id : null);
+                    if (id) bbDeleteFigure(id);
+                };
                 const edit = ov.querySelector('#bbEditFig');
                 if (edit) edit.onclick = ()=>{
                     const list = getStarmanList();
@@ -5447,6 +5479,63 @@
                         bbRenderTop(false);
                         bbRenderCabinetGrid();
                     };
+                });
+            }
+
+            // ---------- 管理员：删除形象（连带其所有表情 + 云端数据 + 无引用图片） ----------
+            // 星星人 daze 为基础默认形象，禁止删除；删除正在展示的形象则本机选中跳回 daze
+            async function bbDeleteFigure(figId){
+                if (!isSuperAdmin()) return;
+                const list = getStarmanList();
+                const f = list.find(x=>x.id === figId);
+                if (!f) return;
+                if (f.id === 'daze'){ showToast('星星人是基础默认形象，不能删除'); return; }
+                showModal({
+                    title: '确认删除',
+                    content: `确定删除「${f.name}」吗？该形象及其全部表情、解锁记录会被永久删除，云端数据一并清除，无法恢复。`,
+                    confirmText: '删除', danger: true,
+                    onConfirm: ()=>{
+                        // 异步执行：先拉云端最新，避免覆盖其他设备的改动
+                        setTimeout(async ()=>{
+                            try {
+                                await fetchCloudState();
+                                const cur = getStarmanList().find(x=>x.id === figId);
+                                if (!cur){ renderAll(); return; }
+                                // 收集该形象 + 其所有表情的图片引用，删除后统一做无引用清理
+                                const imgs = [];
+                                if (cur.img) imgs.push(cur.img);
+                                if (cur.animImg) imgs.push(cur.animImg);
+                                const exIds = (cur.expressions||[]).map(function(e){ return e && e.id; }).filter(Boolean);
+                                (cur.expressions||[]).forEach(function(e){
+                                    if (!e) return;
+                                    if (e.img) imgs.push(e.img);
+                                    if (e.animImg) imgs.push(e.animImg);
+                                });
+                                // 从 figures 移除
+                                state.starman.figures = (state.starman.figures||[]).filter(function(x){ return x && x.id !== figId; });
+                                // 清理解锁记录 / 已见记录 / 表情解锁记录
+                                state.starman.unlockedIds = (state.starman.unlockedIds||[]).filter(function(id){ return id !== figId; });
+                                state.starman.exprUnlocked = (state.starman.exprUnlocked||[]).filter(function(id){ return exIds.indexOf(id) === -1; });
+                                state.starman.exprSeen = (state.starman.exprSeen||[]).filter(function(id){ return exIds.indexOf(id) === -1; });
+                                // 若删除的是当前本机选中 → 跳回星星人
+                                if (bbGetLocalSelectedId() === figId) bbSetLocalSelectedId('daze');
+                                saveState();
+                                // 云端无引用图片清理（含本次删除释放的）
+                                imgs.forEach(function(u){ try { stmDeleteImageIfUnused(u); } catch(e){} });
+                                setTimeout(function(){ try { stmGCImages(true); } catch(e){} }, 400);
+                                // 关闭可能打开的展示柜弹窗，避免显示已删除的旧内容
+                                var oldOv = document.querySelector('.bb-cab-overlay');
+                                if (oldOv) oldOv.remove();
+                                bbModalSelId = null;
+                                renderAll();
+                                showToast('已删除形象「' + cur.name + '」及其表情');
+                            } catch(e){
+                                if (window.showToast) showToast('删除失败，请重试');
+                                renderAll();
+                            }
+                        }, 0);
+                        return true;
+                    }
                 });
             }
 
@@ -5988,7 +6077,10 @@
                     + '<h3>'+(isEdit?'编辑表情':'新增微表情')+' · '+bbEsc(f.name)+'</h3>'
                     + '<div class="fig-editor-body">'
                     +   '<label class="fig-field-label">表情名称</label>'
-                    +   '<input id="bbExName" class="fig-name-input" type="text" maxlength="20" placeholder="如：开心、睡觉" value="'+bbEsc(draft.name)+'">'
+                    +   '<div class="fig-name-row">'
+                    +     '<input id="bbExName" class="fig-name-input" type="text" maxlength="20" placeholder="如：开心、睡觉" value="'+bbEsc(draft.name)+'">'
+                    +     (isEdit ? '<button type="button" class="fig-ex-del" id="bbExDel" title="删除该表情">删除</button>' : '')
+                    +   '</div>'
                     +   '<label class="fig-field-label">解锁累计天数</label>'
                     +   '<div class="fig-days-row"><input id="bbExDays" type="range" min="1" max="60" step="1" value="'+draft.days+'"><span class="fig-days-val" id="bbExDaysVal">'+draft.days+' 天</span></div>'
                     +   '<div class="fig-days-hint">设置当天不计，从次日累计完美打卡满该天数后解锁（1–60 天）。</div>'
@@ -6019,6 +6111,49 @@
                 const bindDel = (id,key,prevId)=>{ const b=ov.querySelector('#'+id); if(b) b.onclick=()=>{ draft[key]=null; pending[key]=null; ov.querySelector('#'+prevId).innerHTML='<span class="fig-empty">未上传</span>'; }; };
                 bindDel('bbExStaticDel','img','bbExStaticPrev');
                 bindDel('bbExAnimDel','animImg','bbExAnimPrev');
+                // 删除表情（仅编辑已有表情时按钮存在）：默认表情（第一个）不可删
+                const exDelBtn = ov.querySelector('#bbExDel');
+                if (exDelBtn) exDelBtn.onclick = ()=>{
+                    if (!isSuperAdmin() || !isEdit) return;
+                    if (stmIsDefaultExpr(f, editExpr)){
+                        showToast('默认表情不能删除，只能更换图片');
+                        return;
+                    }
+                    showModal({
+                        title: '确认删除',
+                        content: `确定删除表情「${editExpr.name || '未命名'}」吗？该表情及其解锁记录会被永久删除，云端数据一并清除，无法恢复。`,
+                        confirmText: '删除', danger: true,
+                        onConfirm: ()=>{
+                            setTimeout(async ()=>{
+                                try {
+                                    await fetchCloudState();
+                                    const fresh = getStarmanList().find(x=>x.id === f.id);
+                                    if (!fresh){ close(); renderAll(); return; }
+                                    const targetEx = (fresh.expressions||[]).find(x=>x && x.id === editExpr.id);
+                                    if (!targetEx){ close(); renderAll(); return; }
+                                    const imgs = [];
+                                    if (targetEx.img) imgs.push(targetEx.img);
+                                    if (targetEx.animImg) imgs.push(targetEx.animImg);
+                                    fresh.expressions = (fresh.expressions||[]).filter(function(x){ return !x || x.id !== editExpr.id; });
+                                    state.starman.exprUnlocked = (state.starman.exprUnlocked||[]).filter(function(id){ return id !== editExpr.id; });
+                                    state.starman.exprSeen = (state.starman.exprSeen||[]).filter(function(id){ return id !== editExpr.id; });
+                                    // 修正当前表情索引，避免删除后越界
+                                    const maxIdx = Math.max(0, (fresh.expressions||[]).length - 1);
+                                    if ((fresh.exprIndex||0) > maxIdx) fresh.exprIndex = maxIdx;
+                                    saveState();
+                                    imgs.forEach(function(u){ try { stmDeleteImageIfUnused(u); } catch(e){} });
+                                    setTimeout(function(){ try { stmGCImages(true); } catch(e){} }, 400);
+                                    close();
+                                    bbRenderTop(false);
+                                    showToast('已删除表情「' + (targetEx.name || '未命名') + '」');
+                                } catch(e){
+                                    if (window.showToast) showToast('删除失败，请重试');
+                                }
+                            }, 0);
+                            return true;
+                        }
+                    });
+                };
                 ov.querySelector('#bbExCancel').onclick=close;
                 ov.onclick=function(e){ if(e.target===ov) close(); };
                 ov.querySelector('#bbExSave').onclick = async function(){
