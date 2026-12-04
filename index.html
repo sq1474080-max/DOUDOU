@@ -69,6 +69,50 @@
             -webkit-user-select: none;
         }
 
+        /* ===== 启动宣传页 ===== */
+        .splash {
+            position: fixed; inset: 0; z-index: 9000;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(160deg, #eef6fd 0%, #dceefc 42%, #c9e4fa 100%);
+            overflow: hidden; padding: 24px;
+        }
+        .splash.hidden { display: none; }
+        .splash-decor { position: absolute; border-radius: 50%; background: rgba(255,255,255,.45); filter: blur(2px); pointer-events: none; }
+        .splash-decor-1 { width: 220px; height: 220px; top: -70px; left: -60px; }
+        .splash-decor-2 { width: 160px; height: 160px; bottom: -50px; right: -40px; background: rgba(244,198,92,.28); }
+        .splash-decor-3 { width: 90px; height: 90px; top: 18%; right: 12%; background: rgba(255,255,255,.5); }
+        .splash-card {
+            position: relative; z-index: 1; width: 100%; max-width: 380px;
+            background: rgba(255,255,255,.94); border-radius: 30px;
+            padding: 38px 28px 30px; text-align: center;
+            box-shadow: 0 18px 50px rgba(90,150,210,.22), 0 2px 8px rgba(0,0,0,.04);
+        }
+        .splash-logo { width: 108px; height: 108px; margin: 0 auto 12px; filter: drop-shadow(0 8px 14px rgba(244,198,92,.4)); animation: splashFloat 3.2s ease-in-out infinite; }
+        .splash-logo svg { width: 100%; height: 100%; display: block; }
+        @keyframes splashFloat { 0%,100%{ transform:translateY(0) rotate(-3deg); } 50%{ transform:translateY(-9px) rotate(3deg); } }
+        .splash-title { font-size: 28px; font-weight: 900; color: var(--accent); letter-spacing: 1px; margin-bottom: 8px; }
+        .splash-subtitle { font-size: 13px; font-weight: 700; color: var(--text-sub); margin-bottom: 28px; }
+        .splash-form { display: flex; flex-direction: column; gap: 12px; }
+        .splash-input {
+            width: 100%; box-sizing: border-box; padding: 13px 16px;
+            border: 1.5px solid var(--border-light); border-radius: 14px;
+            font-size: 15px; font-weight: 600; color: var(--text-main);
+            background: #fbfdff; outline: none; transition: border-color .18s ease;
+        }
+        .splash-input:focus { border-color: var(--accent); }
+        .splash-input::placeholder { color: #c4c4c4; font-weight: 600; }
+        .splash-err { color: #e05252; font-size: 12px; font-weight: 700; line-height: 1.4; }
+        .splash-err.hidden { display: none; }
+        .splash-btn {
+            margin-top: 6px; width: 100%; padding: 15px; border: none; border-radius: 16px;
+            background: var(--accent); color: #fff; font-size: 17px; font-weight: 900; letter-spacing: 4px;
+            cursor: pointer; box-shadow: 0 8px 20px rgba(116,176,225,.45);
+            transition: transform .16s ease, opacity .16s ease; -webkit-tap-highlight-color: transparent;
+        }
+        .splash-btn:active { transform: scale(.97); }
+        .splash-btn:disabled { opacity: .6; cursor: default; }
+        .splash-foot { margin-top: 18px; font-size: 11px; color: #c4c4c4; font-weight: 600; }
+
         .zoom-icon {
             transform: scale(2);
             transform-origin: center;
@@ -1675,6 +1719,50 @@
     </style>
 </head>
 <body>
+    <!-- 启动宣传页：未登录时全屏展示，登录后隐藏 -->
+    <div class="splash" id="splash">
+        <div class="splash-decor splash-decor-1"></div>
+        <div class="splash-decor splash-decor-2"></div>
+        <div class="splash-decor splash-decor-3"></div>
+        <div class="splash-card">
+            <div class="splash-logo">
+                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M60 10 L71.4 44.2 L107 48.5 L80 71.3 L88 107 L60 88 L32 107 L40 71.3 L13 48.5 L48.6 44.2 Z" fill="var(--accent-warm)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+                    <circle cx="48" cy="58" r="3.6" fill="#5a4a1e"/>
+                    <circle cx="72" cy="58" r="3.6" fill="#5a4a1e"/>
+                    <path d="M50 70 Q60 80 70 70" stroke="#5a4a1e" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+                </svg>
+            </div>
+            <h1 class="splash-title">HEIDI星旅</h1>
+            <p class="splash-subtitle">每天打卡一点点 · 收集你的小星星</p>
+            <div class="splash-form">
+                <input id="splashEmail" class="splash-input" type="email" placeholder="账号（邮箱）" autocomplete="username" />
+                <input id="splashPwd" class="splash-input" type="password" placeholder="密码" autocomplete="current-password" />
+                <div class="splash-err hidden" id="splashErr"></div>
+                <button class="splash-btn" id="splashLoginBtn" type="button">登 录</button>
+            </div>
+            <p class="splash-foot">登录后可打卡、兑换与管理数据</p>
+        </div>
+    </div>
+    <script>
+    // 已登录设备即时跳过宣传页：从 Supabase 本地会话判断（auth token 未过期则不弹）
+    (function(){
+        try {
+            var hit = false;
+            for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i);
+                if (!k || k.indexOf('supabase.auth.token') === -1) continue;
+                var raw = localStorage.getItem(k);
+                if (!raw) continue;
+                var o = JSON.parse(raw);
+                var sess = o && (o.currentSession || o.session || o);
+                var exp = sess && (sess.expires_at || (sess.expires_in && Date.now()/1000 + sess.expires_in));
+                if (sess && sess.access_token && (!exp || exp > Date.now()/1000)) { hit = true; break; }
+            }
+            if (hit) document.getElementById('splash').classList.add('hidden');
+        } catch (e) {}
+    })();
+    </script>
     <div class="fixed-bg"></div>
     <img class="page-decor" data-view="home" src="decor_home.webp" width="220" height="220" alt="" onerror="this.remove()">
     <img class="page-decor decor-hidden" data-view="shop" data-src="decor_shop.webp" width="220" height="220" alt="">
@@ -1913,10 +2001,51 @@
         let supabaseClient = null;
         if (typeof supabase !== 'undefined' && SUPABASE_URL && SUPABASE_URL !== '替换为您的_SUPABASE_URL') {
             try {
-                supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+                });
             } catch (e) {
                 console.warn('云同步初始化失败，已切换为本地模式');
             }
+        }
+
+        // ===== 真账号登录（Supabase Auth）=====
+        // 家里设备登录一次后，SDK 把会话存到本地并自动续期，之后免登录；外人未登录只能看、写不进（由数据库 RLS 拦截）
+        let authUser = null;
+        let authReady = false;
+        let lastAuthToast = 0;
+
+        async function refreshAuthState(){
+            if (!supabaseClient) { authReady = true; hideSplash(); return; } // 云同步未启用：不挡界面
+            try {
+                const { data } = await supabaseClient.auth.getSession();
+                authUser = (data && data.session && data.session.user) || null;
+            } catch (e) { authUser = null; }
+            authReady = true;
+            updateLoginUI();
+        }
+        function isLoggedIn(){ return !!authUser; }
+        // 写入用的身份：登录用户带自己的 JWT（数据库认 authenticated，可写）；未登录回退 anon（只读，写入会被拒）
+        async function authBearer(){
+            try {
+                if (supabaseClient) {
+                    const { data } = await supabaseClient.auth.getSession();
+                    if (data && data.session && data.session.access_token) return data.session.access_token;
+                }
+            } catch (e) {}
+            return SUPABASE_ANON_KEY;
+        }
+        function showSplash(){
+            try { const s = document.getElementById('splash'); if (s) s.classList.remove('hidden'); } catch (e) {}
+        }
+        function hideSplash(){
+            try { const s = document.getElementById('splash'); if (s) s.classList.add('hidden'); } catch (e) {}
+        }
+        function updateLoginUI(){
+            // 已登录设备直接进主界面（隐藏宣传页）；未登录显示宣传页登录
+            try {
+                if (authUser) hideSplash(); else showSplash();
+            } catch (e) {}
         }
 
         (function() {
@@ -2070,12 +2199,22 @@
                 return n;
             }
 
-            function cloudPushState(){
+            async function cloudPushState(){
+                // 未登录（外人）禁止写入：本地可看可操作，但数据不上云（数据库 RLS 也是最后一道锁）
+                // 仅在云同步可用且已确认未登录时拦截；SDK 不可用的本地模式保留原 fetch 兜底
+                if (supabaseClient && authReady && !isLoggedIn()) {
+                    if (Date.now() - lastAuthToast > 20000) {
+                        lastAuthToast = Date.now();
+                        if (window.showToast) showToast('当前为展示模式，修改数据请先登录');
+                    }
+                    return null;
+                }
                 state.__rev = Date.now(); // 每次推送都刷新修订号，供各设备判断新旧
                 const payload = { id:1, state_data: JSON.parse(JSON.stringify(state)), updated_at: new Date().toISOString() };
+                const bearer = await authBearer();
                 return fetch(SUPABASE_URL + '/rest/v1/app_state', {
                     method:'POST',
-                    headers:{ 'apikey':SUPABASE_ANON_KEY, 'Authorization':'Bearer '+SUPABASE_ANON_KEY, 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates,return=minimal' },
+                    headers:{ 'apikey':SUPABASE_ANON_KEY, 'Authorization':'Bearer '+bearer, 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates,return=minimal' },
                     body: JSON.stringify(payload)
                 }).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r; });
             }
@@ -3736,8 +3875,11 @@
                 }
 
                 const confirmBtn = overlay.querySelector('#modalConfirm');
-                if (confirmBtn) confirmBtn.onclick = () => {
-                    if (onConfirm && onConfirm() === false) return;
+                if (confirmBtn) confirmBtn.onclick = async () => {
+                    try {
+                        const r = await onConfirm();
+                        if (r === false) return;
+                    } catch (e) { return; }
                     closeModal();
                 };
                 overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
@@ -4052,6 +4194,39 @@
             }, 15000);
 
             function bindEvents() {
+                // 启动宣传页登录：账号密码直接登录，成功后进入主界面
+                const splashLoginBtn = document.getElementById('splashLoginBtn');
+                const doSplashLogin = async () => {
+                    if (!supabaseClient) { showToast('云同步未启用，无法登录'); return; }
+                    const emailEl = document.getElementById('splashEmail');
+                    const pwdEl = document.getElementById('splashPwd');
+                    const errEl = document.getElementById('splashErr');
+                    const email = (emailEl.value || '').trim();
+                    const pwd = pwdEl.value || '';
+                    if (!email || !pwd) {
+                        if (errEl) { errEl.textContent = '请输入账号和密码'; errEl.classList.remove('hidden'); }
+                        return;
+                    }
+                    if (splashLoginBtn) { splashLoginBtn.disabled = true; splashLoginBtn.textContent = '登录中…'; }
+                    if (errEl) errEl.classList.add('hidden');
+                    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pwd });
+                    if (error) {
+                        if (errEl) { errEl.textContent = '账号或密码不正确，请重试'; errEl.classList.remove('hidden'); }
+                        if (splashLoginBtn) { splashLoginBtn.disabled = false; splashLoginBtn.textContent = '登 录'; }
+                        return;
+                    }
+                    authUser = data && data.user;
+                    authReady = true;
+                    updateLoginUI(); // 隐藏宣传页 + 显示退出按钮
+                    showToast('登录成功');
+                    fetchCloudState(); // 登录后立即拉取最新数据
+                };
+                if (splashLoginBtn) splashLoginBtn.addEventListener('click', doSplashLogin);
+                // 回车提交
+                ['splashEmail','splashPwd'].forEach(function(id){
+                    const el = document.getElementById(id);
+                    if (el) el.addEventListener('keydown', function(e){ if (e.key === 'Enter') doSplashLogin(); });
+                });
                 document.getElementById('btnRoleToggle').addEventListener('click', () => {
                     if (currentRole === 'admin' && isAdminAuthenticated) {
                         currentRole = 'child';
@@ -4531,8 +4706,15 @@
                 if (celebLayer) celebLayer.addEventListener('click', (e) => { if (e.target === celebLayer) dismissCelebration(); });
                 window.addEventListener('resize', () => { if (celebRunning) celebPrepareCanvas(); });
 
-                fetchCloudState();
-                if (supabaseClient) setupRealtime();
+                // 先确认登录态，再拉取/订阅云端：确保家里设备写入时身份已就绪
+                if (supabaseClient) {
+                    refreshAuthState().then(function(){
+                        fetchCloudState();
+                        setupRealtime();
+                    }).catch(function(){ fetchCloudState(); });
+                } else {
+                    fetchCloudState();
+                }
             }
 
 
@@ -5253,9 +5435,10 @@
                 const ext = (file.name && file.name.toLowerCase().split('.').pop()) || 'webp';
                 const safeExt = ['webp','png','jpg','jpeg'].indexOf(ext) >= 0 ? ext : 'webp';
                 const name = 'fig_' + Date.now() + '_' + Math.random().toString(36).slice(2,8) + '.' + safeExt;
+                const bearer = await authBearer();
                 const res = await fetch(STM_STORE_BASE + '/' + STM_BUCKET + '/' + name, {
                     method:'POST',
-                    headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': file.type || 'image/webp' },
+                    headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + bearer, 'Content-Type': file.type || 'image/webp' },
                     body: file
                 });
                 if (!res.ok) throw new Error('上传失败(' + res.status + ')');
@@ -5265,9 +5448,10 @@
                 if (!stmIsCloudImg(url)) return;
                 const name = decodeURIComponent(url.slice(STM_PUB_BASE.length).split('?')[0]);
                 try {
+                    const bearer = await authBearer();
                     await fetch(STM_STORE_BASE + '/' + STM_BUCKET + '/' + name, {
                         method:'DELETE',
-                        headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY }
+                        headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + bearer }
                     });
                 } catch (e) {}
             }
@@ -5302,9 +5486,10 @@
                 const day = getBeijingDateStr();
                 try { if (!force && localStorage.getItem('stm_gc_day') === day) return; } catch(e){}
                 try {
+                    const gcBearer = await authBearer();
                     const listRes = await fetch(STM_STORE_BASE + '/list/' + STM_BUCKET, {
                         method:'POST',
-                        headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+                        headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + gcBearer, 'Content-Type': 'application/json' },
                         body: JSON.stringify({ prefix:'', limit:1000 })
                     });
                     if (!listRes.ok) return;
@@ -5314,7 +5499,7 @@
                     let refState = state;
                     try {
                         const r = await fetch(SUPABASE_URL + '/rest/v1/app_state?select=state_data&id=eq.1', {
-                            headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY }
+                            headers:{ 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + gcBearer }
                         });
                         if (r.ok) { const j = await r.json(); if (j && j[0] && j[0].state_data) refState = j[0].state_data; }
                     } catch(e){}
