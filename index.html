@@ -1439,16 +1439,24 @@
         @media (orientation: landscape) {
             #statsPageContent {
                 display: grid !important;
-                grid-template-columns: 6fr 4fr !important; /* 扣除横向间距后按 60% / 40% 分配 */
-                grid-template-rows: max-content max-content max-content !important;
-                grid-template-areas: "card stats" "pod stats" "cab stats" !important;
+                grid-template-columns: 6fr 4fr !important; /* 左列图鉴 / 右列统计 */
+                grid-template-areas: "left stats" !important;
                 gap: var(--h-gap) !important; /* 横屏横向间距标准，与主页/商店一致 */
                 align-items: start !important;
             }
-            /* 第一列：表情馆 → 盲盒舱 → 展示馆，三块独立排列；第二列：星值统计 + 本月明细跨三行 */
-            #statsPageContent .starman-card { grid-area: card; }
-            #statsPageContent .bb-pod-section { grid-area: pod; margin: 0 !important; }
-            #statsPageContent .bb-cab { grid-area: cab; margin: 0 !important; }
+            /* 第一列：表情馆 → 盲盒舱 → 展示馆 用 flex 纵向统一间距，
+               不再依赖 grid 行高（右列内容会撑高 grid 行，导致左列间距被拉大到 48px） */
+            #statsPageContent .stats-left-col {
+                grid-area: left;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: var(--h-gap) !important; /* 与右列「星值统计↔本月明细」间距一致（20px） */
+                align-items: stretch !important;
+                min-width: 0;
+            }
+            #statsPageContent .starman-card,
+            #statsPageContent .bb-pod-section,
+            #statsPageContent .bb-cab { margin: 0 !important; }
             #statsPageContent .stats-layout { grid-area: stats; }
             /* 第二列：星值统计 + 本月明细 同列同宽、铺满对齐、上下排列 */
             #statsPageContent .stats-layout {
@@ -1559,7 +1567,12 @@
         .bb-cab-edit:active{transform:scale(.94)}
         .bb-cab-tip{font-size:11px;color:var(--text-sub);font-weight:600;line-height:1.5;margin-bottom:10px}
         /* 展示馆弹窗 */
-        .bb-cab-modal{width:min(680px,92vw);max-height:82vh;overflow-y:auto}
+        .bb-cab-modal{width:min(680px,92vw);max-height:82vh;overflow-y:auto;position:relative}
+        /* 管理员专属：竖屏展示柜弹窗右上角小叉关闭按钮（儿童/家长模式不渲染） */
+        .bb-cab-close{position:absolute;top:14px;right:14px;width:34px;height:34px;border:none;border-radius:50%;
+            background:rgba(42,121,198,.1);color:var(--accent);font-size:20px;font-weight:900;line-height:34px;text-align:center;
+            cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:5}
+        .bb-cab-close:active{transform:scale(.9)}
         .bb-cab-modal-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:900;color:var(--text-main);margin:2px 0 12px}
         .bb-cab-modal-head b{color:var(--accent)}
         .bb-cab-modal .bb-cab-grid{grid-template-columns:repeat(3,1fr);gap:10px}
@@ -2925,8 +2938,9 @@
                 } else if (view === 'shop') {
                     blocks = pick('.shop-page-title, .shop-hero, .shop-main > .section-wrapper, .shop-actions, .shop-side > .section-wrapper');
                 } else {
-                    // 盲盒舱区块(.bb-pod-section)同样参与滑入/滑出，保持与其他区块一致的移动方向
-                    blocks = pick('.starman-card, .bb-pod-section, .stats-layout > .section-wrapper');
+                    // 盲盒舱区块(.bb-pod-section)与横屏内嵌展示馆(.bb-cab)同样参与滑入/滑出，
+                    // 保持与其他区块一致的移动方向（横屏 .bb-cab 在 .stats-left-col 内、竖屏为弹窗不在此列，需显式纳入以覆盖横屏内嵌展示馆）
+                    blocks = pick('.starman-card, .bb-pod-section, .bb-cab, .stats-layout > .section-wrapper');
                 }
                 return blocks.length ? blocks : Array.prototype.slice.call(root.children).filter(el => !el.classList.contains('hidden'));
             }
@@ -3503,7 +3517,12 @@
 
                 const dupStars = bbDupStarsForMonth(monthData.prefix);
                 const isLandscape = window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 900;
-                el.innerHTML = stmRenderCard() + bbRenderPodSection() + (isLandscape ? bbRenderCabinet() : '') + `
+                // 横屏：左列三块（表情馆/盲盒舱/展示馆）包成一个 flex 纵向容器，
+                // 使三块间距固定为 --h-gap（与右列「星值统计↔本月明细」一致），不被右列内容高度撑开
+                const leftColHtml = isLandscape
+                    ? '<div class="stats-left-col">' + stmRenderCard() + bbRenderPodSection() + bbRenderCabinet() + '</div>'
+                    : stmRenderCard() + bbRenderPodSection();
+                el.innerHTML = leftColHtml + `
                     <div class="stats-layout">
                         <div class="section-wrapper">
                             <div class="section-title"><span>星值统计</span></div>
@@ -5327,6 +5346,7 @@
                 const ov = document.createElement('div');
                 ov.className = 'modal-overlay bb-cab-overlay';
                 ov.innerHTML = '<div class="modal-content bb-cab-modal">'
+                    + (isAdmin ? '<button class="bb-cab-close" id="bbCabClose" type="button" aria-label="关闭">×</button>' : '')
                     + '<h3>星星人展示柜</h3>'
                     + '<div class="bb-cab-modal-head"><span>盲盒形象 <b id="bbCabCount">0</b> 位</span>'
                     +   '<span class="bb-cab-head-actions">'
@@ -5339,6 +5359,8 @@
                 root.appendChild(ov);
                 const close = ()=>{ bbModalSelId = null; ov.remove(); };
                 ov.onclick = function(e){ if (e.target===ov) close(); };
+                const closeBtn = ov.querySelector('#bbCabClose');
+                if (closeBtn) closeBtn.onclick = close;
                 const add = ov.querySelector('#bbAddFig');
                 if (add) add.onclick = ()=>bbOpenFigureDialog(null);
                 const edit = ov.querySelector('#bbEditFig');
@@ -5388,7 +5410,14 @@
                         const f = list.find(x=>x.id === el.dataset.id);
                         if (!f) return;
                         if (!stmIsUnlocked(f) && !isAdmin){ showToast('该形象尚未获得，去开启星际盲盒吧'); return; }
-                        // 家长 / 儿童 / 管理员统一：点一下形象直接切换，立即生效
+                        // 仅管理员 + 竖屏弹窗：点选只选中高亮（并同步展示），弹窗不关闭；
+                        // 必须点右上角小叉才退出。儿童/家长模式不受影响。
+                        if (inModal && isAdmin){
+                            bbModalSelId = f.id;
+                            bbSetSelected(f, true); // 内部会重绘 grid，高亮到 f
+                            return;
+                        }
+                        // 儿童 / 家长（及横屏内嵌）：点一下切换并立即生效；弹窗内则自动关闭
                         bbSetSelected(f, true);
                         if (inModal){
                             bbModalSelId = null;
