@@ -8,7 +8,6 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="HEIDI STAR">
     <link rel="apple-touch-icon" href="icon.png">
-    <link rel="preload" as="image" href="decor_home.webp">
     <title>HEIDI星旅</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
@@ -444,8 +443,6 @@
         .history-mode #addExtraBtn { display: none !important; }
         .history-mode .task-check { cursor: default; }
 
-        .page-decor { transition: opacity .4s ease .24s; }
-        .page-decor.decor-hidden { opacity: 0; transition: opacity .16s ease 0s; }
         .view-page {
             margin-left: -20px;
             margin-right: -20px;
@@ -1011,30 +1008,6 @@
             color: var(--text-sub); font-size: 18px; font-weight: 900; line-height: 1;
         }
         .stat-row .stat-zero .stat-star { filter: grayscale(1); opacity: .7; }
-
-        .page-decor {
-            position: fixed;
-            right: 5%;
-            bottom: 108px;
-            width: clamp(60px, 16.6vw, 220px);
-            height: auto;
-            z-index: -1;
-            pointer-events: none;
-            user-select: none;
-            -webkit-user-select: none;
-            transform: scale(2);
-            transform-origin: bottom right;
-        }
-        .page-decor[data-view="home"] {
-            right: 95%;
-            left: auto;
-            transform: scale(-2, 2);
-            transform-origin: bottom right;
-        }
-        @media (orientation: landscape) {
-            .page-decor { transform: scale(1.5); }
-            .page-decor[data-view="home"] { transform: scale(-1.5, 1.5); }
-        }
 
         .crop-overlay {
             position: fixed; inset: 0;
@@ -1716,7 +1689,391 @@
         .stm-anim.expr-mode .stm-anim-stage{display:none}
         .stm-anim.open .stm-anim-star.spin{animation:bbStarSpin 1.1s ease-in-out forwards}
         @keyframes bbStarSpin{0%{opacity:1;transform:scale(1) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(360deg)}100%{opacity:1;transform:scale(1) rotate(720deg)}}
+    
+        /* ========== 电影票极简风 · 青柠绿+淡紫+黑（预览） ========== */
+        :root{
+            --bg-page:#f6f5ef; --bg-card:#ffffff; --bg-wrapper:#ffffff;
+            --text-main:#1c1c1e; --text-sub:#a3a39c;
+            --accent:#b9a2f0; --accent-light:#efe9fb; --accent-warm:#cdf555;
+            --bg-nav:#ffffff; --border-light:#eeede6;
+            --radius-card:26px; --radius-wrapper:30px;
+            --shadow-soft:0 12px 34px rgba(30,30,40,.07);
+            --shadow-card:0 8px 24px rgba(30,30,40,.06);
+        }
+        html,body{background:#f6f5ef !important;}
+        /* 米白背景 + 极淡青柠/淡紫光晕 */
+        .fixed-bg{
+            background:
+                radial-gradient(circle 320px at 6% -4%, rgba(205,245,85,.2) 0%, transparent 62%),
+                radial-gradient(circle 360px at 96% 8%, rgba(185,162,240,.18) 0%, transparent 62%),
+                radial-gradient(circle 340px at 50% 104%, rgba(205,245,85,.1) 0%, transparent 62%),
+                #f6f5ef !important;
+        }
+        /* ===== 顶部头像卡：青柠绿→淡紫渐变头图 ===== */
+        .profile-card{
+            background:linear-gradient(125deg,#d6fa63 0%,#e6f0a8 34%,#d9c7f6 72%,#c3adf2 100%) !important;
+            border:none !important; box-shadow:0 12px 30px rgba(160,180,90,.22) !important;
+            align-items:flex-start !important; padding:18px 20px !important; border-radius:28px !important;
+        }
+        .profile-card .profile-greeting,.profile-card .profile-greeting .hi,#profileName{color:#1c1c1e !important;}
+        .profile-card .profile-greeting{font-weight:900 !important;}
+        .avatar-container{background:rgba(255,255,255,.6) !important;box-shadow:0 6px 18px rgba(0,0,0,.1) !important;}
+        .circle-btn{color:#1c1c1e !important;}
+        /* ===== 统计卡：白卡 + 超大粗体数字 ===== */
+        .stats-card.today,.stats-card.month{
+            background:#fff !important; border:1px solid #eeede6 !important;
+            flex-direction:column !important; align-items:flex-start !important; justify-content:center !important;
+            gap:6px !important; padding:14px 18px !important; border-radius:24px !important;
+            box-shadow:var(--shadow-card) !important;
+        }
+        .stats-card .stats-label{color:#a3a39c !important; font-size:12px !important; font-weight:800 !important; letter-spacing:.5px !important;}
+        .stats-card .stats-number,.stats-card .stats-number span{
+            font-family:'Nunito','Arial Rounded MT Bold',system-ui,sans-serif !important;
+            font-size:38px !important; font-weight:900 !important; letter-spacing:-1.5px !important;
+            color:#1c1c1e !important; line-height:1 !important;
+        }
+        /* ===== 日历卡：白卡，青柠绿点缀 ===== */
+        .calendar-card{
+            background:#fff !important; border:1px solid #eeede6 !important;
+            border-radius:30px !important; box-shadow:var(--shadow-soft) !important; color:#1c1c1e !important;
+        }
+        .calendar-card .month-label{color:#1c1c1e !important; font-weight:900 !important;}
+        .calendar-card .calendar-nav-btn,.calendar-card .history-back-btn{color:#1c1c1e !important;}
+        .calendar-card .calendar-weekdays,.calendar-card .calendar-weekdays *{color:#a3a39c !important; font-weight:800 !important;}
+        .calendar-card .calendar-grid *{color:#1c1c1e !important;}
+        /* ===== 白色大圆角卡片 ===== */
+        .section-wrapper,.bb-pod-section{
+            background:#fff !important; border:1px solid #eeede6 !important;
+            border-radius:30px !important; box-shadow:var(--shadow-soft) !important;
+        }
+        .section-title{color:#1c1c1e !important;}
+        /* 胶囊计数徽章 */
+        [id$="CountBadge"]{background:#f0eee6 !important;color:#7a7a72 !important;border-radius:999px !important;font-weight:900 !important;}
+        .task-item{background:#fafaf6 !important; border:1px solid #f0efe8 !important; border-radius:18px !important;}
+        .task-name{color:#1c1c1e !important;}
+        /* 胶囊按钮 */
+        .btn-outline{background:#f4f3ec !important; color:#1c1c1e !important; border:1px solid #e8e7df !important; border-radius:999px !important; font-weight:800 !important;}
+        .btn-primary{background:linear-gradient(135deg,#c3adf2,#a98fe9) !important; color:#fff !important; border:none !important; border-radius:999px !important; box-shadow:0 6px 18px rgba(169,143,233,.35) !important;}
+        /* ===== 底部黑色药丸导航 + 白圆高亮 + 紫点 ===== */
+        .bottom-bar{
+            background:#1c1c1e !important; border:none !important; border-radius:999px !important;
+            box-shadow:0 16px 40px rgba(0,0,0,.38) !important; padding:8px 16px !important;
+        }
+        .bottom-bar .nav-dot,.bottom-bar .nav-dot-tail,.bottom-bar .nav-dot-bridge{display:none !important;}
+        .bottom-btn{width:50px !important; height:50px !important; border-radius:50% !important; transition:.22s !important;}
+        .bottom-btn.active{background:#fff !important;}
+        .bottom-btn .nav-lottie>svg{filter:brightness(0) invert(1) !important;}
+        .bottom-btn.active .nav-lottie>svg{filter:brightness(0) !important;}
+        .bottom-btn.active::after{
+            content:""; position:absolute; bottom:2px; left:50%; transform:translateX(-50%);
+            width:5px; height:5px; border-radius:50%; background:#b9a2f0 !important;
+        }
+        /* ===== 商店页 ===== */
+        .shop-page-title{color:#1c1c1e !important; font-weight:900 !important;}
+        .shop-hero{
+            background:linear-gradient(125deg,#d6fa63 0%,#e6f0a8 34%,#d9c7f6 72%,#c3adf2 100%) !important;
+            border:none !important; border-radius:28px !important; color:#1c1c1e !important;
+            box-shadow:0 12px 30px rgba(160,180,90,.22) !important;
+        }
+        .shop-hero-label,.shop-hero-tip{color:#1c1c1e !important;}
+        .shop-hero-num{color:#1c1c1e !important;font-family:'Nunito',system-ui,sans-serif !important;font-weight:900 !important;letter-spacing:-1.5px !important;}
+        .shop-hero-num img{filter:brightness(0) !important;}
+        .shop-item{background:#fff !important; border:1px solid #eeede6 !important; border-radius:24px !important; box-shadow:var(--shadow-card) !important;}
+        .shop-item-name{color:#1c1c1e !important;}
+        /* ===== 统计页 ===== */
+        .starman-card{
+            background:linear-gradient(125deg,#d6fa63 0%,#e6f0a8 34%,#d9c7f6 72%,#c3adf2 100%) !important;
+            border:none !important; border-radius:28px !important; color:#1c1c1e !important;
+            box-shadow:0 12px 30px rgba(160,180,90,.22) !important;
+        }
+        .starman-card *{color:#1c1c1e !important;}
+        .stm-num,.stm-num span,#statsPageContent .starman-card .stm-num{
+            font-family:'Nunito','Arial Rounded MT Bold',system-ui,sans-serif !important;
+            font-weight:900 !important; letter-spacing:-2px !important; color:#1c1c1e !important; text-shadow:none !important;
+        }
+        /* 登录页：青柠→淡紫 */
+        .splash{background:linear-gradient(125deg,#d6fa63 0%,#e6f0a8 34%,#d9c7f6 72%,#c3adf2 100%) !important;}
+        .splash *{color:#1c1c1e !important;}
+
     </style>
+<style>
+        /* ===== 毛玻璃质感增强 V2：光斑加密 + 区块半透明磨砂 ===== */
+        .fixed-bg{
+            background:
+                radial-gradient(circle 300px at 2% 2%, rgba(205,245,85,.42) 0%, transparent 60%),
+                radial-gradient(circle 320px at 98% 10%, rgba(185,162,240,.4) 0%, transparent 60%),
+                radial-gradient(circle 280px at 8% 48%, rgba(224,244,120,.32) 0%, transparent 60%),
+                radial-gradient(circle 340px at 94% 52%, rgba(198,178,245,.34) 0%, transparent 60%),
+                radial-gradient(circle 300px at 20% 92%, rgba(205,245,85,.3) 0%, transparent 60%),
+                radial-gradient(circle 320px at 88% 96%, rgba(185,162,240,.3) 0%, transparent 60%),
+                #f6f5ef !important;
+        }
+        /* 黑色药丸底栏：半透明黑 + 强磨砂 */
+        .bottom-bar{
+            background:linear-gradient(180deg, rgba(30,30,33,.7) 0%, rgba(18,18,20,.82) 100%) !important;
+            -webkit-backdrop-filter:blur(24px) saturate(160%);
+            backdrop-filter:blur(24px) saturate(160%);
+            border:1px solid rgba(255,255,255,.24) !important;
+            box-shadow:0 16px 40px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.26) !important;
+        }
+        /* 每个区块底色：半透明磨砂 + 细白高光边 */
+        .section-wrapper,.bb-pod-section,.calendar-card,.shop-item{
+            background:rgba(255,255,255,.56) !important;
+            -webkit-backdrop-filter:blur(18px) saturate(140%);
+            backdrop-filter:blur(18px) saturate(140%);
+            border:1px solid rgba(255,255,255,.92) !important;
+            box-shadow:0 12px 34px rgba(30,30,40,.07), inset 0 1px 0 rgba(255,255,255,.95) !important;
+        }
+        .stats-card.today,.stats-card.month{
+            background:rgba(255,255,255,.56) !important;
+            -webkit-backdrop-filter:blur(16px) saturate(140%);
+            backdrop-filter:blur(16px) saturate(140%);
+            border:1px solid rgba(255,255,255,.92) !important;
+        }
+        .task-item{background:rgba(255,255,255,.42) !important;}
+        .profile-card{
+            background:linear-gradient(125deg,rgba(214,250,99,.82) 0%,rgba(230,240,168,.78) 34%,rgba(217,199,246,.8) 72%,rgba(195,173,242,.84) 100%) !important;
+            -webkit-backdrop-filter:blur(14px) saturate(140%);
+            backdrop-filter:blur(14px) saturate(140%);
+        }
+        .shop-hero,.starman-card{
+            background:linear-gradient(125deg,rgba(214,250,99,.82) 0%,rgba(230,240,168,.78) 34%,rgba(217,199,246,.8) 72%,rgba(195,173,242,.84) 100%) !important;
+            -webkit-backdrop-filter:blur(14px) saturate(140%);
+            backdrop-filter:blur(14px) saturate(140%);
+        }
+</style>
+<style>
+        /* ===== 液态玻璃底栏（Liquid Glass）===== */
+        .bottom-bar{
+            background:linear-gradient(135deg,
+                rgba(72,72,80,.5) 0%,
+                rgba(32,32,38,.6) 42%,
+                rgba(20,20,26,.68) 100%) !important;
+            -webkit-backdrop-filter:blur(16px) saturate(190%);
+            backdrop-filter:blur(16px) saturate(190%);
+            border:1px solid rgba(255,255,255,.34) !important;
+            box-shadow:
+                0 18px 44px rgba(0,0,0,.3),
+                inset 0 1px 0 rgba(255,255,255,.5),
+                inset 0 -1px 0 rgba(255,255,255,.16),
+                inset 1px 0 0 rgba(255,255,255,.14),
+                inset -1px 0 0 rgba(255,255,255,.14),
+                0 0 0 1px rgba(255,255,255,.08) !important;
+        }
+        /* 斜向流动高光带 —— 镜面折射感 */
+        .bottom-bar::before{
+            content:""; position:absolute; inset:0; border-radius:inherit;
+            background:linear-gradient(115deg,
+                transparent 6%, rgba(255,255,255,.2) 18%, rgba(255,255,255,.04) 32%,
+                transparent 44%, rgba(255,255,255,.12) 70%, transparent 86%);
+            pointer-events:none; z-index:1;
+        }
+        /* 底部淡淡紫色折射光 */
+        .bottom-bar::after{
+            content:""; position:absolute; left:0; right:0; bottom:0; height:44%;
+            border-radius:inherit;
+            background:linear-gradient(0deg, rgba(185,162,240,.16), transparent);
+            pointer-events:none; z-index:1;
+        }
+        .bottom-btn{ z-index:2 !important; }
+        /* 选中白圆：液态玻璃质感 */
+        .bottom-btn.active{
+            background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(255,255,255,.72)) !important;
+            border:1px solid rgba(255,255,255,.95) !important;
+            box-shadow:inset 0 1px 1px #fff, inset 0 -2px 3px rgba(0,0,0,.1), 0 4px 14px rgba(0,0,0,.28) !important;
+        }
+</style>
+<style>
+        /* ===== 每个区块底色 → 液态玻璃 ===== */
+        .section-wrapper,.bb-pod-section,.calendar-card,.shop-item,.stats-card.today,.stats-card.month{
+            background:
+                linear-gradient(115deg,
+                    rgba(255,255,255,0) 8%, rgba(255,255,255,.62) 20%,
+                    rgba(255,255,255,0) 38%, rgba(255,255,255,.3) 70%,
+                    rgba(255,255,255,0) 90%),
+                linear-gradient(135deg, rgba(255,255,255,.64), rgba(255,255,255,.44)) !important;
+            -webkit-backdrop-filter:blur(14px) saturate(170%);
+            backdrop-filter:blur(14px) saturate(170%);
+            border:1px solid rgba(255,255,255,.95) !important;
+            box-shadow:
+                0 12px 34px rgba(30,30,40,.08),
+                inset 0 1px 0 rgba(255,255,255,1),
+                inset 0 -1px 0 rgba(255,255,255,.5),
+                inset 1px 0 0 rgba(255,255,255,.6),
+                inset -1px 0 0 rgba(255,255,255,.6) !important;
+        }
+        .task-item{
+            background:linear-gradient(115deg, rgba(255,255,255,.32) 0%, rgba(255,255,255,.62) 46%, rgba(255,255,255,.32) 100%) !important;
+            border:1px solid rgba(255,255,255,.88) !important;
+        }
+        /* 渐变主卡也带液态玻璃高光 */
+        .profile-card,.shop-hero,.starman-card{
+            background:
+                linear-gradient(115deg,
+                    rgba(255,255,255,0) 10%, rgba(255,255,255,.42) 24%,
+                    rgba(255,255,255,0) 42%),
+                linear-gradient(125deg,
+                    rgba(214,250,99,.84) 0%, rgba(230,240,168,.8) 34%,
+                    rgba(217,199,246,.82) 72%, rgba(195,173,242,.86) 100%) !important;
+            -webkit-backdrop-filter:blur(14px) saturate(160%);
+            backdrop-filter:blur(14px) saturate(160%);
+            border:1px solid rgba(255,255,255,.72) !important;
+            box-shadow:
+                0 12px 30px rgba(160,180,90,.2),
+                inset 0 1px 0 rgba(255,255,255,.9),
+                inset 0 -1px 0 rgba(255,255,255,.38),
+                inset 1px 0 0 rgba(255,255,255,.45),
+                inset -1px 0 0 rgba(255,255,255,.45) !important;
+        }
+</style>
+<style>
+        /* ===== 渐变色彩铺满整个页面背景 ===== */
+        html,body{
+            background:linear-gradient(158deg,#d6fa63 0%,#e4f0b4 26%,#dcc9f4 60%,#c3adf2 100%) !important;
+        }
+        .fixed-bg{
+            background:
+                radial-gradient(circle 340px at 4% 0%, rgba(255,255,255,.4) 0%, transparent 62%),
+                radial-gradient(circle 360px at 98% 12%, rgba(255,255,255,.3) 0%, transparent 62%),
+                radial-gradient(circle 320px at 10% 96%, rgba(220,250,120,.35) 0%, transparent 62%),
+                linear-gradient(158deg,#d6fa63 0%,#e4f0b4 26%,#dcc9f4 60%,#c3adf2 100%) !important;
+        }
+        /* 三张渐变主卡：底色/边框透明，内容直接浮在页面渐变上 */
+        .profile-card,.shop-hero,.starman-card{
+            background:transparent !important;
+            border:none !important;
+            box-shadow:none !important;
+            -webkit-backdrop-filter:none !important;
+            backdrop-filter:none !important;
+        }
+        /* 主卡内文字保持深色，确保在渐变背景上清晰 */
+        .profile-card .profile-greeting,.profile-card .profile-greeting .hi,#profileName,
+        .shop-hero-label,.shop-hero-tip,.shop-hero-num,.shop-hero-num span,
+        .starman-card,.starman-card *{color:#1c1c1e !important;}
+</style>
+<style>
+        /* ===== 上半渐变 → 下半原米白，中间色块过渡 ===== */
+        html,body{
+            background:linear-gradient(180deg,
+                #d6fa63 0%, #e2f0a8 14%, #dcc9f4 32%,
+                #f0ece0 48%, #f6f5ef 60%, #f6f5ef 100%) !important;
+        }
+        .fixed-bg{
+            background:
+                radial-gradient(circle 320px at 4% 0%, rgba(255,255,255,.42) 0%, transparent 62%),
+                radial-gradient(circle 340px at 98% 10%, rgba(255,255,255,.3) 0%, transparent 62%),
+                linear-gradient(180deg,
+                    #d6fa63 0%, #e2f0a8 14%, #dcc9f4 32%,
+                    #f0ece0 48%, #f6f5ef 60%, #f6f5ef 100%) !important;
+        }
+</style>
+<style>
+        /* ===== 米白底 + 青柠绿/淡紫两个圆形光斑分散渐变（参考图） ===== */
+        html,body{background:transparent !important;}
+        .fixed-bg{
+            background:
+                radial-gradient(circle 420px at 4% 12%, rgba(205,245,85,.75) 0%, rgba(215,248,120,.42) 36%, transparent 70%),
+                radial-gradient(circle 400px at 96% 24%, rgba(178,150,240,.6) 0%, rgba(195,172,244,.3) 38%, transparent 70%),
+                #f7f6f0 !important;
+            z-index:-10 !important;
+        }
+</style>
+<style>
+        /* ===== 兑换商店「可用星值」区块底层：完整波点阵（整数网格，边界天然对齐） ===== */
+        .shop-hero{ position:relative !important; overflow:hidden !important; min-height:150px !important; padding:16px 18px !important; }
+        .shop-hero::before{
+            content:""; position:absolute; z-index:0; pointer-events:none;
+            /* 尺寸 = 网格整数倍(29px) → 10列×3行，边界正好落在波点间隙，波点完整不切块 */
+            width:290px; height:87px;
+            top:50%; right:14px;
+            transform:translateY(-50%);
+            background-image:radial-gradient(circle, rgba(148,148,146,.22) 12.75px, transparent 13.25px);
+            background-size:29px 29px;
+            background-position:0 0;
+            background-repeat:repeat;
+        }
+        .shop-hero > *{ position:relative; z-index:1 !important; }
+        .shop-hero-label,.shop-hero-num,.shop-hero-tip{
+            text-shadow:0 1px 10px rgba(255,255,255,.95), 0 0 4px rgba(255,255,255,.9) !important;
+        }
+        .shop-hero .hero-decor{ display:none !important; }
+</style>
+<style>
+        /* ===== 头像栏两行文字 + 设置按钮左移（预览） ===== */
+        .profile-card .profile-greeting{
+            display:flex !important;
+            flex-direction:column !important;
+            align-items:flex-start !important;   /* 两行靠左 */
+            justify-content:center !important;    /* 垂直居中 */
+            min-height:62px !important;           /* 与头像等高，确保垂直居中 */
+            gap:2px !important;
+            line-height:1.06 !important;
+        }
+        /* 第一列 Hey：字号不变(20px)，半透明灰 —— 提高特异性覆盖基础!important */
+        #profileCardNew .profile-greeting .hi,
+        .profile-card .profile-greeting .hi{
+            font-size:20px !important;
+            color:rgba(28,28,30,.42) !important;
+            margin-right:0 !important;
+            font-weight:900 !important;
+        }
+        /* 第二列 用户名：1.3 倍 = 26px */
+        #profileCardNew .profile-greeting #profileName,
+        .profile-card .profile-greeting #profileName{
+            font-size:26px !important;
+            color:#1c1c1e !important;
+            font-weight:900 !important;
+        }
+        /* 设置按钮左移：右边距=头像左边距(40px) */
+        .home-controls{ right:20px !important; }
+</style>
+<style>
+        /* 统计页「星际太空舱」标题：复用商店页标题样式，靠左对齐 */
+        .stats-space-title{ text-align:left !important; margin:2px 4px 8px !important; }
+</style>
+<style>
+        /* ===== 表情馆区块右上角：白色水印「表情馆」（无底衬，70%透明） ===== */
+        #statsPageContent .starman-card{ position:relative !important; }
+        #statsPageContent .starman-card::before{
+            content:"表情馆";
+            position:absolute;
+            right:5px; top:5px;
+            z-index:0;
+            font-size:90px;
+            font-weight:900;
+            line-height:1;
+            letter-spacing:2px;
+            color:#ffffff;
+            pointer-events:none;
+            white-space:nowrap;
+            opacity:.7;
+        }
+</style>
+<style>
+        /* 选中图标：去掉黑色滤镜，改用纯淡紫（动画不变） */
+        .bottom-btn.active .nav-lottie>svg{ filter:none !important; }
+</style>
+<style>
+        /* ===== 主页设置按钮：白色液态玻璃（替换原紫色底） ===== */
+        .home-controls .settings-toggle{
+            background:rgba(255,255,255,.58) !important;
+            -webkit-backdrop-filter:blur(16px) saturate(160%) !important;
+            backdrop-filter:blur(16px) saturate(160%) !important;
+            border:1px solid rgba(255,255,255,.95) !important;
+            box-shadow:0 10px 30px rgba(30,30,40,.10),
+                       inset 0 1px 0 rgba(255,255,255,.95) !important;
+            color:#b9a2f0 !important;
+        }
+        .home-controls .settings-toggle svg{
+            color:#b9a2f0 !important;
+            stroke:#b9a2f0 !important;
+        }
+</style>
+<style>
+        /* 去掉底部导航栏选中态的淡紫色透明底层 */
+        .bottom-bar::after{ display:none !important; }
+        .bottom-btn.active::after{ display:none !important; }
+</style>
 </head>
 <body>
     <!-- 启动宣传页：未登录时全屏展示，登录后隐藏 -->
@@ -1764,9 +2121,6 @@
     })();
     </script>
     <div class="fixed-bg"></div>
-    <img class="page-decor" data-view="home" src="decor_home.webp" width="220" height="220" alt="" onerror="this.remove()">
-    <img class="page-decor decor-hidden" data-view="shop" data-src="decor_shop.webp" width="220" height="220" alt="">
-    <img class="page-decor decor-hidden" data-view="stats" data-src="decor_stats.webp" width="220" height="220" alt="">
 
     <input type="file" id="importFile" accept="application/json,.json" class="hidden">
 
@@ -1783,7 +2137,7 @@
                         <div class="avatar-eye right"></div>
                         <div class="avatar-smile"></div>
                     </div>
-                    <div class="profile-greeting"><span class="hi">Hi,</span> <span id="profileName">HEIDI</span></div>
+                    <div class="profile-greeting"><span class="hi">Hey</span><span id="profileName">HEIDI</span></div>
                     <button class="edit-profile-btn hidden" id="editProfileBtn">编辑资料</button>
                     <div class="home-controls">
                         <button class="circle-btn settings-toggle" id="settingsToggle" type="button" aria-label="设置">
@@ -1936,6 +2290,7 @@
     </div>
 
     <div id="viewStats" class="view-page hidden">
+        <div class="shop-page-title stats-space-title">星际太空舱</div>
         <div id="statsPageContent"></div>
     </div>
 
@@ -3087,7 +3442,7 @@
                 } else {
                     // 盲盒舱区块(.bb-pod-section)与横屏内嵌展示馆(.bb-cab)同样参与滑入/滑出，
                     // 保持与其他区块一致的移动方向（横屏 .bb-cab 在 .stats-left-col 内、竖屏为弹窗不在此列，需显式纳入以覆盖横屏内嵌展示馆）
-                    blocks = pick('.starman-card, .bb-pod-section, .bb-cab, .stats-layout > .section-wrapper');
+                    blocks = pick('.shop-page-title, .starman-card, .bb-pod-section, .bb-cab, .stats-layout > .section-wrapper');
                 }
                 return blocks.length ? blocks : Array.prototype.slice.call(root.children).filter(el => !el.classList.contains('hidden'));
             }
@@ -3195,14 +3550,6 @@
                 currentView = view;
                 document.querySelectorAll('.bottom-btn').forEach(btn => {
                     btn.classList.toggle('active', btn.dataset.view === view);
-                });
-                document.querySelectorAll('.page-decor').forEach(img => {
-                    const active = img.dataset.view === view;
-                    if (active && img.dataset.src && !img.getAttribute('src')) {
-                        img.setAttribute('src', img.dataset.src);
-                        delete img.dataset.src;
-                    }
-                    img.classList.toggle('decor-hidden', !active);
                 });
                 if (view === 'shop'){ redeemLogLimit = 10; renderShopPage(); }
                 if (view === 'stats') renderStatsPage();
@@ -4991,7 +5338,6 @@
                     <div class="stm-glow"></div>
                     <button class="stm-changeimg hidden" id="stmChangeImg" type="button">编辑</button>
                     <div class="stm-info">
-                        <div class="stm-label">星星人表情馆</div>
                         <div class="stm-num">${days}<span>天</span></div>
                         <div class="stm-sub">累计完美打卡日</div>
                         <div class="stm-info-foot">
@@ -6400,7 +6746,7 @@
 
 <script>
 (function () {
-  var DATA = {"home":{"v":"5.12.2","fr":30,"ip":0,"op":61,"w":24,"h":24,"nm":"home-2-tab","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":3,"nm":"bounce-wobble","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.45],"y":[1.0]},"o":{"x":[0.25],"y":[0.0]}},{"t":3,"s":[0],"e":[-5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[-5],"e":[4],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":13,"s":[4],"e":[-2.5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":19,"s":[-2.5],"e":[1.2],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":24,"s":[1.2],"e":[0],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":30,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":1,"k":[{"t":0,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.45,0.45,0.45],"y":[1.0,1.0,1.0]},"o":{"x":[0.25,0.25,0.25],"y":[0.0,0.0,0.0]}},{"t":3,"s":[100,100,100],"e":[111,111,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.2,0.2,0.2],"y":[0.0,0.0,0.0]}},{"t":8,"s":[111,111,100],"e":[94,94,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":13,"s":[94,94,100],"e":[104,104,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":19,"s":[104,104,100],"e":[98,98,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":24,"s":[98,98,100],"e":[100,100,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":30,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.5,0.5,0.5],"y":[1.0,1.0,1.0]},"o":{"x":[0.5,0.5,0.5],"y":[0.0,0.0,0.0]}},{"t":60,"s":[100,100,100]}]}},"ao":0,"ip":0,"op":61,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"nm":"blue-wave","sr":1,"ks":{"o":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[0],"e":[100],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[100],"e":[100],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":30,"s":[100],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[1.1,0.77],[0,0],[1.51,-1.17],[0,0],[0.0,-1.26],[0,0],[-2.55,0.0],[0,0],[0.0,2.55],[0,0]],"o":[[0,0],[-1.57,-1.1],[0,0],[-1.0,0.78],[0,0],[0.0,2.55],[0,0],[2.55,0.0],[0,0],[0.0,-1.35]],"v":[[20.04,6.81969],[14.28,2.78969],[8.78999,2.91969],[3.77999,6.82969],[1.98999,10.4697],[1.98999,17.3697],[6.60999,21.9997],[17.39,21.9997],[22.01,17.3797],[22.01,10.5997]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[0,0],[0.41,0.0],[0.0,0.41],[0,0],[-0.41,0.0],[0.0,-0.41]],"o":[[0.0,0.41],[-0.41,0.0],[0,0],[0.0,-0.41],[0.41,0.0],[0,0]],"v":[[12.75,17.9997],[12.0,18.7497],[11.25,17.9997],[11.25,14.9997],[12.0,14.2497],[12.75,14.9997]],"c":true}},"nm":"path-1"},{"ty":"gf","o":{"a":0,"k":100},"r":1,"bm":0,"g":{"p":3,"k":{"a":0,"k":[0.0,0.184,0.549,0.878,0.55,0.214,0.584,0.89,1.0,0.443,0.757,1.0]}},"s":{"a":0,"k":[12,24]},"e":{"a":0,"k":[12,0]},"t":1,"h":{"a":0,"k":0},"a":{"a":0,"k":0},"nm":"blue-gradient"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"blue-wave","np":4}],"ip":0,"op":61,"st":0,"bm":0,"parent":1,"hasMask":true,"masksProperties":[{"inv":false,"mode":"a","nm":"wave-mask","pt":{"a":1,"k":[{"t":0,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":9,"s":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.25],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":19,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":30,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":36,"s":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}]}]},"o":{"a":0,"k":100},"x":{"a":0,"k":0}}]},{"ddd":0,"ind":3,"ty":4,"nm":"white-base","sr":1,"ks":{"o":{"a":0,"k":50},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[1.1,0.77],[0,0],[1.51,-1.17],[0,0],[0.0,-1.26],[0,0],[-2.55,0.0],[0,0],[0.0,2.55],[0,0]],"o":[[0,0],[-1.57,-1.1],[0,0],[-1.0,0.78],[0,0],[0.0,2.55],[0,0],[2.55,0.0],[0,0],[0.0,-1.35]],"v":[[20.04,6.81969],[14.28,2.78969],[8.78999,2.91969],[3.77999,6.82969],[1.98999,10.4697],[1.98999,17.3697],[6.60999,21.9997],[17.39,21.9997],[22.01,17.3797],[22.01,10.5997]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[0,0],[0.41,0.0],[0.0,0.41],[0,0],[-0.41,0.0],[0.0,-0.41]],"o":[[0.0,0.41],[-0.41,0.0],[0,0],[0.0,-0.41],[0.41,0.0],[0,0]],"v":[[12.75,17.9997],[12.0,18.7497],[11.25,17.9997],[11.25,14.9997],[12.0,14.2497],[12.75,14.9997]],"c":true}},"nm":"path-1"},{"ty":"fl","c":{"a":0,"k":[1,1,1,1]},"o":{"a":0,"k":100},"r":1,"bm":0,"nm":"white-50"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"white-base","np":4}],"ip":0,"op":61,"st":0,"bm":0,"parent":1}],"markers":[],"meta":{"a":"WorkBuddy","d":"Tab icon: blue wave select / deselect"}},"shop":{"v":"5.12.2","fr":30,"ip":0,"op":61,"w":24,"h":24,"nm":"bag-2-tab","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":3,"nm":"bounce-wobble","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.45],"y":[1.0]},"o":{"x":[0.25],"y":[0.0]}},{"t":3,"s":[0],"e":[-5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[-5],"e":[4],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":13,"s":[4],"e":[-2.5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":19,"s":[-2.5],"e":[1.2],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":24,"s":[1.2],"e":[0],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":30,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":1,"k":[{"t":0,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.45,0.45,0.45],"y":[1.0,1.0,1.0]},"o":{"x":[0.25,0.25,0.25],"y":[0.0,0.0,0.0]}},{"t":3,"s":[100,100,100],"e":[111,111,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.2,0.2,0.2],"y":[0.0,0.0,0.0]}},{"t":8,"s":[111,111,100],"e":[94,94,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":13,"s":[94,94,100],"e":[104,104,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":19,"s":[104,104,100],"e":[98,98,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":24,"s":[98,98,100],"e":[100,100,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":30,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.5,0.5,0.5],"y":[1.0,1.0,1.0]},"o":{"x":[0.5,0.5,0.5],"y":[0.0,0.0,0.0]}},{"t":60,"s":[100,100,100]}]}},"ao":0,"ip":0,"op":61,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"nm":"blue-wave","sr":1,"ks":{"o":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[0],"e":[100],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[100],"e":[100],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":30,"s":[100],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[0.89,0.0],[0,0],[0,0],[0.28,-0.27],[-0.27,-0.28],[0,0],[0,0],[0,0],[0.27,0.28],[0.28,-0.27],[0,0],[0,0],[0.0,-2.56],[-0.42,-0.42],[-0.31,-0.07],[-0.3,0.0],[0,0],[-0.28,0.06],[0.0,1.68]],"o":[[0,0],[0,0],[-0.27,-0.27],[-0.27,0.27],[0,0],[0,0],[0,0],[0.27,-0.27],[-0.27,-0.27],[0,0],[0,0],[-0.9,0.0],[0.0,0.97],[0.24,0.25],[0.29,0.07],[0,0],[0.31,0.0],[0.84,-0.2],[0.0,-2.56]],"v":[[19.24,5.58055],[18.84,5.58055],[15.46,2.20055],[14.47,2.20055],[14.47,3.19055],[16.86,5.58055],[7.14,5.58055],[9.53,3.19055],[9.53,2.20055],[8.54,2.20055],[5.17,5.58055],[4.77,5.58055],[2.0,8.14055],[2.62,10.1705],[3.46,10.6205],[4.36,10.7005],[19.64,10.7005],[20.52,10.6205],[22.0,8.14055]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[0.63,0.0],[0,0],[-0.1,-0.61],[0,0],[-3.33,0.0],[0,0],[-0.36,1.89],[0,0]],"o":[[0,0],[-0.62,0.0],[0,0],[0.28,1.72],[0,0],[3.37,0.0],[0,0],[0.12,-0.62]],"v":[[19.0499,12.0],[4.86991,12.0],[3.87991,13.16],[4.71991,18.3],[9.07991,22.0],[14.6899,22.0],[19.0199,18.42],[20.0299,13.19]],"c":true}},"nm":"path-1"},{"ty":"sh","ind":2,"ks":{"a":0,"k":{"i":[[0,0],[0.38,0.0],[0.0,0.39],[0,0],[-0.39,0.0],[0.0,-0.38]],"o":[[0.0,0.39],[-0.39,0.0],[0,0],[0.0,-0.38],[0.38,0.0],[0,0]],"v":[[10.6099,18.45],[9.91991,19.15],[9.21991,18.45],[9.21991,15.15],[9.91991,14.45],[10.6099,15.15]],"c":true}},"nm":"path-2"},{"ty":"sh","ind":3,"ks":{"a":0,"k":{"i":[[0,0],[0.39,0.0],[0.0,0.39],[0,0],[-0.38,0.0],[0.0,-0.38]],"o":[[0.0,0.39],[-0.38,0.0],[0,0],[0.0,-0.38],[0.39,0.0],[0,0]],"v":[[14.8899,18.45],[14.1899,19.15],[13.4899,18.45],[13.4899,15.15],[14.1899,14.45],[14.8899,15.15]],"c":true}},"nm":"path-3"},{"ty":"gf","o":{"a":0,"k":100},"r":1,"bm":0,"g":{"p":3,"k":{"a":0,"k":[0.0,0.184,0.549,0.878,0.55,0.214,0.584,0.89,1.0,0.443,0.757,1.0]}},"s":{"a":0,"k":[12,24]},"e":{"a":0,"k":[12,0]},"t":1,"h":{"a":0,"k":0},"a":{"a":0,"k":0},"nm":"blue-gradient"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"blue-wave","np":6}],"ip":0,"op":61,"st":0,"bm":0,"parent":1,"hasMask":true,"masksProperties":[{"inv":false,"mode":"a","nm":"wave-mask","pt":{"a":1,"k":[{"t":0,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":9,"s":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.25],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":19,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":30,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":36,"s":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}]}]},"o":{"a":0,"k":100},"x":{"a":0,"k":0}}]},{"ddd":0,"ind":3,"ty":4,"nm":"white-base","sr":1,"ks":{"o":{"a":0,"k":50},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[0.89,0.0],[0,0],[0,0],[0.28,-0.27],[-0.27,-0.28],[0,0],[0,0],[0,0],[0.27,0.28],[0.28,-0.27],[0,0],[0,0],[0.0,-2.56],[-0.42,-0.42],[-0.31,-0.07],[-0.3,0.0],[0,0],[-0.28,0.06],[0.0,1.68]],"o":[[0,0],[0,0],[-0.27,-0.27],[-0.27,0.27],[0,0],[0,0],[0,0],[0.27,-0.27],[-0.27,-0.27],[0,0],[0,0],[-0.9,0.0],[0.0,0.97],[0.24,0.25],[0.29,0.07],[0,0],[0.31,0.0],[0.84,-0.2],[0.0,-2.56]],"v":[[19.24,5.58055],[18.84,5.58055],[15.46,2.20055],[14.47,2.20055],[14.47,3.19055],[16.86,5.58055],[7.14,5.58055],[9.53,3.19055],[9.53,2.20055],[8.54,2.20055],[5.17,5.58055],[4.77,5.58055],[2.0,8.14055],[2.62,10.1705],[3.46,10.6205],[4.36,10.7005],[19.64,10.7005],[20.52,10.6205],[22.0,8.14055]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[0.63,0.0],[0,0],[-0.1,-0.61],[0,0],[-3.33,0.0],[0,0],[-0.36,1.89],[0,0]],"o":[[0,0],[-0.62,0.0],[0,0],[0.28,1.72],[0,0],[3.37,0.0],[0,0],[0.12,-0.62]],"v":[[19.0499,12.0],[4.86991,12.0],[3.87991,13.16],[4.71991,18.3],[9.07991,22.0],[14.6899,22.0],[19.0199,18.42],[20.0299,13.19]],"c":true}},"nm":"path-1"},{"ty":"sh","ind":2,"ks":{"a":0,"k":{"i":[[0,0],[0.38,0.0],[0.0,0.39],[0,0],[-0.39,0.0],[0.0,-0.38]],"o":[[0.0,0.39],[-0.39,0.0],[0,0],[0.0,-0.38],[0.38,0.0],[0,0]],"v":[[10.6099,18.45],[9.91991,19.15],[9.21991,18.45],[9.21991,15.15],[9.91991,14.45],[10.6099,15.15]],"c":true}},"nm":"path-2"},{"ty":"sh","ind":3,"ks":{"a":0,"k":{"i":[[0,0],[0.39,0.0],[0.0,0.39],[0,0],[-0.38,0.0],[0.0,-0.38]],"o":[[0.0,0.39],[-0.38,0.0],[0,0],[0.0,-0.38],[0.39,0.0],[0,0]],"v":[[14.8899,18.45],[14.1899,19.15],[13.4899,18.45],[13.4899,15.15],[14.1899,14.45],[14.8899,15.15]],"c":true}},"nm":"path-3"},{"ty":"fl","c":{"a":0,"k":[1,1,1,1]},"o":{"a":0,"k":100},"r":1,"bm":0,"nm":"white-50"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"white-base","np":6}],"ip":0,"op":61,"st":0,"bm":0,"parent":1}],"markers":[],"meta":{"a":"WorkBuddy","d":"Tab icon: blue wave select / deselect"}},"stats":{"v":"5.12.2","fr":30,"ip":0,"op":61,"w":24,"h":24,"nm":"award-tab","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":3,"nm":"bounce-wobble","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.45],"y":[1.0]},"o":{"x":[0.25],"y":[0.0]}},{"t":3,"s":[0],"e":[-5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[-5],"e":[4],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":13,"s":[4],"e":[-2.5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":19,"s":[-2.5],"e":[1.2],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":24,"s":[1.2],"e":[0],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":30,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":1,"k":[{"t":0,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.45,0.45,0.45],"y":[1.0,1.0,1.0]},"o":{"x":[0.25,0.25,0.25],"y":[0.0,0.0,0.0]}},{"t":3,"s":[100,100,100],"e":[111,111,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.2,0.2,0.2],"y":[0.0,0.0,0.0]}},{"t":8,"s":[111,111,100],"e":[94,94,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":13,"s":[94,94,100],"e":[104,104,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":19,"s":[104,104,100],"e":[98,98,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":24,"s":[98,98,100],"e":[100,100,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":30,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.5,0.5,0.5],"y":[1.0,1.0,1.0]},"o":{"x":[0.5,0.5,0.5],"y":[0.0,0.0,0.0]}},{"t":60,"s":[100,100,100]}]}},"ao":0,"ip":0,"op":61,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"nm":"blue-wave","sr":1,"ks":{"o":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[0],"e":[100],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[100],"e":[100],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":30,"s":[100],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[0.0,-2.25],[0,0],[0,0],[1.33,-0.77],[0,0],[0,0],[-2.25,0.0],[0,0]],"o":[[0,0],[0,0],[-1.34,-0.77],[0,0],[0,0],[0.0,-2.25],[0,0],[2.25,0.0]],"v":[[17.8099,5.49],[17.8099,6.23],[14.2699,4.18],[9.72994,4.18],[6.18994,6.24],[6.18994,5.49],[9.66994,2.0],[14.3299,2.0]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[1.79,1.21],[0,0],[0,0],[0,0],[0.86,-0.5],[0,0],[0,0],[0,0],[0.0,-1.89],[0,0],[-1.79,-1.21],[0,0],[-0.55,0.0],[-0.43,0.25],[0,0],[0.0,1.9],[0,0]],"o":[[0,0],[0,0],[0,0],[-0.86,-0.5],[0,0],[0,0],[0,0],[-1.75,1.18],[0,0],[0.0,1.89],[0,0],[0.43,0.26],[0.54,0.0],[0,0],[1.76,-1.18],[0,0],[0.0,-1.89]],"v":[[17.84,7.97023],[17.7,7.90023],[16.34,7.12023],[13.52,5.49023],[10.48,5.49023],[7.66,7.11023],[6.3,7.91023],[6.12,8.00023],[4.25,11.2902],[4.25,15.8102],[6.16,19.1302],[10.48,21.6202],[12.0,21.9902],[13.52,21.6202],[17.88,19.1002],[19.75,15.8102],[19.75,11.2902]],"c":true}},"nm":"path-1"},{"ty":"sh","ind":2,"ks":{"a":0,"k":{"i":[[0.38,-0.45],[0,0],[-0.01,-0.15],[0,0],[0.55,0.21],[0,0],[0.14,-0.05],[0,0],[-0.04,0.59],[0,0],[0.1,0.11],[0,0],[-0.57,0.15],[0,0],[-0.08,0.12],[0,0],[-0.33,-0.5],[0,0],[-0.14,-0.04],[0,0]],"o":[[0,0],[-0.1,0.11],[0,0],[0.04,0.59],[0,0],[-0.14,-0.05],[0,0],[-0.55,0.22],[0,0],[0.01,-0.15],[0,0],[-0.38,-0.45],[0,0],[0.15,-0.04],[0,0],[0.32,-0.5],[0,0],[0.08,0.13],[0,0],[0.57,0.15]],"v":[[14.79,13.5002],[14.18,14.2502],[14.02,14.7202],[14.08,15.6802],[13.15,16.3602],[12.26,16.0002],[11.75,16.0002],[10.86,16.3502],[9.93,15.6702],[9.99,14.7102],[9.83,14.2402],[9.21,13.5002],[9.57,12.4002],[10.5,12.1602],[10.9,11.8602],[11.42,11.0602],[12.58,11.0602],[13.1,11.8602],[13.5,12.1602],[14.43,12.4002]],"c":true}},"nm":"path-2"},{"ty":"gf","o":{"a":0,"k":100},"r":1,"bm":0,"g":{"p":3,"k":{"a":0,"k":[0.0,0.184,0.549,0.878,0.55,0.214,0.584,0.89,1.0,0.443,0.757,1.0]}},"s":{"a":0,"k":[12,24]},"e":{"a":0,"k":[12,0]},"t":1,"h":{"a":0,"k":0},"a":{"a":0,"k":0},"nm":"blue-gradient"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"blue-wave","np":5}],"ip":0,"op":61,"st":0,"bm":0,"parent":1,"hasMask":true,"masksProperties":[{"inv":false,"mode":"a","nm":"wave-mask","pt":{"a":1,"k":[{"t":0,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":9,"s":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.25],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":19,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":30,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":36,"s":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}]}]},"o":{"a":0,"k":100},"x":{"a":0,"k":0}}]},{"ddd":0,"ind":3,"ty":4,"nm":"white-base","sr":1,"ks":{"o":{"a":0,"k":50},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[0.0,-2.25],[0,0],[0,0],[1.33,-0.77],[0,0],[0,0],[-2.25,0.0],[0,0]],"o":[[0,0],[0,0],[-1.34,-0.77],[0,0],[0,0],[0.0,-2.25],[0,0],[2.25,0.0]],"v":[[17.8099,5.49],[17.8099,6.23],[14.2699,4.18],[9.72994,4.18],[6.18994,6.24],[6.18994,5.49],[9.66994,2.0],[14.3299,2.0]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[1.79,1.21],[0,0],[0,0],[0,0],[0.86,-0.5],[0,0],[0,0],[0,0],[0.0,-1.89],[0,0],[-1.79,-1.21],[0,0],[-0.55,0.0],[-0.43,0.25],[0,0],[0.0,1.9],[0,0]],"o":[[0,0],[0,0],[0,0],[-0.86,-0.5],[0,0],[0,0],[0,0],[-1.75,1.18],[0,0],[0.0,1.89],[0,0],[0.43,0.26],[0.54,0.0],[0,0],[1.76,-1.18],[0,0],[0.0,-1.89]],"v":[[17.84,7.97023],[17.7,7.90023],[16.34,7.12023],[13.52,5.49023],[10.48,5.49023],[7.66,7.11023],[6.3,7.91023],[6.12,8.00023],[4.25,11.2902],[4.25,15.8102],[6.16,19.1302],[10.48,21.6202],[12.0,21.9902],[13.52,21.6202],[17.88,19.1002],[19.75,15.8102],[19.75,11.2902]],"c":true}},"nm":"path-1"},{"ty":"sh","ind":2,"ks":{"a":0,"k":{"i":[[0.38,-0.45],[0,0],[-0.01,-0.15],[0,0],[0.55,0.21],[0,0],[0.14,-0.05],[0,0],[-0.04,0.59],[0,0],[0.1,0.11],[0,0],[-0.57,0.15],[0,0],[-0.08,0.12],[0,0],[-0.33,-0.5],[0,0],[-0.14,-0.04],[0,0]],"o":[[0,0],[-0.1,0.11],[0,0],[0.04,0.59],[0,0],[-0.14,-0.05],[0,0],[-0.55,0.22],[0,0],[0.01,-0.15],[0,0],[-0.38,-0.45],[0,0],[0.15,-0.04],[0,0],[0.32,-0.5],[0,0],[0.08,0.13],[0,0],[0.57,0.15]],"v":[[14.79,13.5002],[14.18,14.2502],[14.02,14.7202],[14.08,15.6802],[13.15,16.3602],[12.26,16.0002],[11.75,16.0002],[10.86,16.3502],[9.93,15.6702],[9.99,14.7102],[9.83,14.2402],[9.21,13.5002],[9.57,12.4002],[10.5,12.1602],[10.9,11.8602],[11.42,11.0602],[12.58,11.0602],[13.1,11.8602],[13.5,12.1602],[14.43,12.4002]],"c":true}},"nm":"path-2"},{"ty":"fl","c":{"a":0,"k":[1,1,1,1]},"o":{"a":0,"k":100},"r":1,"bm":0,"nm":"white-50"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"white-base","np":5}],"ip":0,"op":61,"st":0,"bm":0,"parent":1}],"markers":[],"meta":{"a":"WorkBuddy","d":"Tab icon: blue wave select / deselect"}}};
+  var DATA = {"home":{"v":"5.12.2","fr":30,"ip":0,"op":61,"w":24,"h":24,"nm":"home-2-tab","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":3,"nm":"bounce-wobble","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.45],"y":[1.0]},"o":{"x":[0.25],"y":[0.0]}},{"t":3,"s":[0],"e":[-5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[-5],"e":[4],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":13,"s":[4],"e":[-2.5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":19,"s":[-2.5],"e":[1.2],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":24,"s":[1.2],"e":[0],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":30,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":1,"k":[{"t":0,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.45,0.45,0.45],"y":[1.0,1.0,1.0]},"o":{"x":[0.25,0.25,0.25],"y":[0.0,0.0,0.0]}},{"t":3,"s":[100,100,100],"e":[111,111,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.2,0.2,0.2],"y":[0.0,0.0,0.0]}},{"t":8,"s":[111,111,100],"e":[94,94,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":13,"s":[94,94,100],"e":[104,104,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":19,"s":[104,104,100],"e":[98,98,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":24,"s":[98,98,100],"e":[100,100,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":30,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.5,0.5,0.5],"y":[1.0,1.0,1.0]},"o":{"x":[0.5,0.5,0.5],"y":[0.0,0.0,0.0]}},{"t":60,"s":[100,100,100]}]}},"ao":0,"ip":0,"op":61,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"nm":"blue-wave","sr":1,"ks":{"o":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[0],"e":[100],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[100],"e":[100],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":30,"s":[100],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[1.1,0.77],[0,0],[1.51,-1.17],[0,0],[0.0,-1.26],[0,0],[-2.55,0.0],[0,0],[0.0,2.55],[0,0]],"o":[[0,0],[-1.57,-1.1],[0,0],[-1.0,0.78],[0,0],[0.0,2.55],[0,0],[2.55,0.0],[0,0],[0.0,-1.35]],"v":[[20.04,6.81969],[14.28,2.78969],[8.78999,2.91969],[3.77999,6.82969],[1.98999,10.4697],[1.98999,17.3697],[6.60999,21.9997],[17.39,21.9997],[22.01,17.3797],[22.01,10.5997]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[0,0],[0.41,0.0],[0.0,0.41],[0,0],[-0.41,0.0],[0.0,-0.41]],"o":[[0.0,0.41],[-0.41,0.0],[0,0],[0.0,-0.41],[0.41,0.0],[0,0]],"v":[[12.75,17.9997],[12.0,18.7497],[11.25,17.9997],[11.25,14.9997],[12.0,14.2497],[12.75,14.9997]],"c":true}},"nm":"path-1"},{"ty":"gf","o":{"a":0,"k":100},"r":1,"bm":0,"g":{"p":3,"k":{"a":0,"k":[0.0,0.7255,0.6353,0.9412,0.55,0.7255,0.6353,0.9412,1.0,0.7255,0.6353,0.9412]}},"s":{"a":0,"k":[12,24]},"e":{"a":0,"k":[12,0]},"t":1,"h":{"a":0,"k":0},"a":{"a":0,"k":0},"nm":"blue-gradient"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"blue-wave","np":4}],"ip":0,"op":61,"st":0,"bm":0,"parent":1,"hasMask":true,"masksProperties":[{"inv":false,"mode":"a","nm":"wave-mask","pt":{"a":1,"k":[{"t":0,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":9,"s":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.25],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":19,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":30,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":36,"s":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}]}]},"o":{"a":0,"k":100},"x":{"a":0,"k":0}}]},{"ddd":0,"ind":3,"ty":4,"nm":"white-base","sr":1,"ks":{"o":{"a":0,"k":50},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[1.1,0.77],[0,0],[1.51,-1.17],[0,0],[0.0,-1.26],[0,0],[-2.55,0.0],[0,0],[0.0,2.55],[0,0]],"o":[[0,0],[-1.57,-1.1],[0,0],[-1.0,0.78],[0,0],[0.0,2.55],[0,0],[2.55,0.0],[0,0],[0.0,-1.35]],"v":[[20.04,6.81969],[14.28,2.78969],[8.78999,2.91969],[3.77999,6.82969],[1.98999,10.4697],[1.98999,17.3697],[6.60999,21.9997],[17.39,21.9997],[22.01,17.3797],[22.01,10.5997]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[0,0],[0.41,0.0],[0.0,0.41],[0,0],[-0.41,0.0],[0.0,-0.41]],"o":[[0.0,0.41],[-0.41,0.0],[0,0],[0.0,-0.41],[0.41,0.0],[0,0]],"v":[[12.75,17.9997],[12.0,18.7497],[11.25,17.9997],[11.25,14.9997],[12.0,14.2497],[12.75,14.9997]],"c":true}},"nm":"path-1"},{"ty":"fl","c":{"a":0,"k":[1,1,1,1]},"o":{"a":0,"k":100},"r":1,"bm":0,"nm":"white-50"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"white-base","np":4}],"ip":0,"op":61,"st":0,"bm":0,"parent":1}],"markers":[],"meta":{"a":"WorkBuddy","d":"Tab icon: blue wave select / deselect"}},"shop":{"v":"5.12.2","fr":30,"ip":0,"op":61,"w":24,"h":24,"nm":"bag-2-tab","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":3,"nm":"bounce-wobble","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.45],"y":[1.0]},"o":{"x":[0.25],"y":[0.0]}},{"t":3,"s":[0],"e":[-5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[-5],"e":[4],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":13,"s":[4],"e":[-2.5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":19,"s":[-2.5],"e":[1.2],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":24,"s":[1.2],"e":[0],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":30,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":1,"k":[{"t":0,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.45,0.45,0.45],"y":[1.0,1.0,1.0]},"o":{"x":[0.25,0.25,0.25],"y":[0.0,0.0,0.0]}},{"t":3,"s":[100,100,100],"e":[111,111,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.2,0.2,0.2],"y":[0.0,0.0,0.0]}},{"t":8,"s":[111,111,100],"e":[94,94,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":13,"s":[94,94,100],"e":[104,104,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":19,"s":[104,104,100],"e":[98,98,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":24,"s":[98,98,100],"e":[100,100,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":30,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.5,0.5,0.5],"y":[1.0,1.0,1.0]},"o":{"x":[0.5,0.5,0.5],"y":[0.0,0.0,0.0]}},{"t":60,"s":[100,100,100]}]}},"ao":0,"ip":0,"op":61,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"nm":"blue-wave","sr":1,"ks":{"o":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[0],"e":[100],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[100],"e":[100],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":30,"s":[100],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[0.89,0.0],[0,0],[0,0],[0.28,-0.27],[-0.27,-0.28],[0,0],[0,0],[0,0],[0.27,0.28],[0.28,-0.27],[0,0],[0,0],[0.0,-2.56],[-0.42,-0.42],[-0.31,-0.07],[-0.3,0.0],[0,0],[-0.28,0.06],[0.0,1.68]],"o":[[0,0],[0,0],[-0.27,-0.27],[-0.27,0.27],[0,0],[0,0],[0,0],[0.27,-0.27],[-0.27,-0.27],[0,0],[0,0],[-0.9,0.0],[0.0,0.97],[0.24,0.25],[0.29,0.07],[0,0],[0.31,0.0],[0.84,-0.2],[0.0,-2.56]],"v":[[19.24,5.58055],[18.84,5.58055],[15.46,2.20055],[14.47,2.20055],[14.47,3.19055],[16.86,5.58055],[7.14,5.58055],[9.53,3.19055],[9.53,2.20055],[8.54,2.20055],[5.17,5.58055],[4.77,5.58055],[2.0,8.14055],[2.62,10.1705],[3.46,10.6205],[4.36,10.7005],[19.64,10.7005],[20.52,10.6205],[22.0,8.14055]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[0.63,0.0],[0,0],[-0.1,-0.61],[0,0],[-3.33,0.0],[0,0],[-0.36,1.89],[0,0]],"o":[[0,0],[-0.62,0.0],[0,0],[0.28,1.72],[0,0],[3.37,0.0],[0,0],[0.12,-0.62]],"v":[[19.0499,12.0],[4.86991,12.0],[3.87991,13.16],[4.71991,18.3],[9.07991,22.0],[14.6899,22.0],[19.0199,18.42],[20.0299,13.19]],"c":true}},"nm":"path-1"},{"ty":"sh","ind":2,"ks":{"a":0,"k":{"i":[[0,0],[0.38,0.0],[0.0,0.39],[0,0],[-0.39,0.0],[0.0,-0.38]],"o":[[0.0,0.39],[-0.39,0.0],[0,0],[0.0,-0.38],[0.38,0.0],[0,0]],"v":[[10.6099,18.45],[9.91991,19.15],[9.21991,18.45],[9.21991,15.15],[9.91991,14.45],[10.6099,15.15]],"c":true}},"nm":"path-2"},{"ty":"sh","ind":3,"ks":{"a":0,"k":{"i":[[0,0],[0.39,0.0],[0.0,0.39],[0,0],[-0.38,0.0],[0.0,-0.38]],"o":[[0.0,0.39],[-0.38,0.0],[0,0],[0.0,-0.38],[0.39,0.0],[0,0]],"v":[[14.8899,18.45],[14.1899,19.15],[13.4899,18.45],[13.4899,15.15],[14.1899,14.45],[14.8899,15.15]],"c":true}},"nm":"path-3"},{"ty":"gf","o":{"a":0,"k":100},"r":1,"bm":0,"g":{"p":3,"k":{"a":0,"k":[0.0,0.7255,0.6353,0.9412,0.55,0.7255,0.6353,0.9412,1.0,0.7255,0.6353,0.9412]}},"s":{"a":0,"k":[12,24]},"e":{"a":0,"k":[12,0]},"t":1,"h":{"a":0,"k":0},"a":{"a":0,"k":0},"nm":"blue-gradient"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"blue-wave","np":6}],"ip":0,"op":61,"st":0,"bm":0,"parent":1,"hasMask":true,"masksProperties":[{"inv":false,"mode":"a","nm":"wave-mask","pt":{"a":1,"k":[{"t":0,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":9,"s":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.25],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":19,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":30,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":36,"s":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}]}]},"o":{"a":0,"k":100},"x":{"a":0,"k":0}}]},{"ddd":0,"ind":3,"ty":4,"nm":"white-base","sr":1,"ks":{"o":{"a":0,"k":50},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[0.89,0.0],[0,0],[0,0],[0.28,-0.27],[-0.27,-0.28],[0,0],[0,0],[0,0],[0.27,0.28],[0.28,-0.27],[0,0],[0,0],[0.0,-2.56],[-0.42,-0.42],[-0.31,-0.07],[-0.3,0.0],[0,0],[-0.28,0.06],[0.0,1.68]],"o":[[0,0],[0,0],[-0.27,-0.27],[-0.27,0.27],[0,0],[0,0],[0,0],[0.27,-0.27],[-0.27,-0.27],[0,0],[0,0],[-0.9,0.0],[0.0,0.97],[0.24,0.25],[0.29,0.07],[0,0],[0.31,0.0],[0.84,-0.2],[0.0,-2.56]],"v":[[19.24,5.58055],[18.84,5.58055],[15.46,2.20055],[14.47,2.20055],[14.47,3.19055],[16.86,5.58055],[7.14,5.58055],[9.53,3.19055],[9.53,2.20055],[8.54,2.20055],[5.17,5.58055],[4.77,5.58055],[2.0,8.14055],[2.62,10.1705],[3.46,10.6205],[4.36,10.7005],[19.64,10.7005],[20.52,10.6205],[22.0,8.14055]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[0.63,0.0],[0,0],[-0.1,-0.61],[0,0],[-3.33,0.0],[0,0],[-0.36,1.89],[0,0]],"o":[[0,0],[-0.62,0.0],[0,0],[0.28,1.72],[0,0],[3.37,0.0],[0,0],[0.12,-0.62]],"v":[[19.0499,12.0],[4.86991,12.0],[3.87991,13.16],[4.71991,18.3],[9.07991,22.0],[14.6899,22.0],[19.0199,18.42],[20.0299,13.19]],"c":true}},"nm":"path-1"},{"ty":"sh","ind":2,"ks":{"a":0,"k":{"i":[[0,0],[0.38,0.0],[0.0,0.39],[0,0],[-0.39,0.0],[0.0,-0.38]],"o":[[0.0,0.39],[-0.39,0.0],[0,0],[0.0,-0.38],[0.38,0.0],[0,0]],"v":[[10.6099,18.45],[9.91991,19.15],[9.21991,18.45],[9.21991,15.15],[9.91991,14.45],[10.6099,15.15]],"c":true}},"nm":"path-2"},{"ty":"sh","ind":3,"ks":{"a":0,"k":{"i":[[0,0],[0.39,0.0],[0.0,0.39],[0,0],[-0.38,0.0],[0.0,-0.38]],"o":[[0.0,0.39],[-0.38,0.0],[0,0],[0.0,-0.38],[0.39,0.0],[0,0]],"v":[[14.8899,18.45],[14.1899,19.15],[13.4899,18.45],[13.4899,15.15],[14.1899,14.45],[14.8899,15.15]],"c":true}},"nm":"path-3"},{"ty":"fl","c":{"a":0,"k":[1,1,1,1]},"o":{"a":0,"k":100},"r":1,"bm":0,"nm":"white-50"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"white-base","np":6}],"ip":0,"op":61,"st":0,"bm":0,"parent":1}],"markers":[],"meta":{"a":"WorkBuddy","d":"Tab icon: blue wave select / deselect"}},"stats":{"v":"5.12.2","fr":30,"ip":0,"op":61,"w":24,"h":24,"nm":"award-tab","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":3,"nm":"bounce-wobble","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.45],"y":[1.0]},"o":{"x":[0.25],"y":[0.0]}},{"t":3,"s":[0],"e":[-5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[-5],"e":[4],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":13,"s":[4],"e":[-2.5],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":19,"s":[-2.5],"e":[1.2],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":24,"s":[1.2],"e":[0],"i":{"x":[0.3],"y":[1.0]},"o":{"x":[0.35],"y":[0.0]}},{"t":30,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":1,"k":[{"t":0,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.45,0.45,0.45],"y":[1.0,1.0,1.0]},"o":{"x":[0.25,0.25,0.25],"y":[0.0,0.0,0.0]}},{"t":3,"s":[100,100,100],"e":[111,111,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.2,0.2,0.2],"y":[0.0,0.0,0.0]}},{"t":8,"s":[111,111,100],"e":[94,94,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":13,"s":[94,94,100],"e":[104,104,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":19,"s":[104,104,100],"e":[98,98,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":24,"s":[98,98,100],"e":[100,100,100],"i":{"x":[0.3,0.3,0.3],"y":[1.0,1.0,1.0]},"o":{"x":[0.35,0.35,0.35],"y":[0.0,0.0,0.0]}},{"t":30,"s":[100,100,100],"e":[100,100,100],"i":{"x":[0.5,0.5,0.5],"y":[1.0,1.0,1.0]},"o":{"x":[0.5,0.5,0.5],"y":[0.0,0.0,0.0]}},{"t":60,"s":[100,100,100]}]}},"ao":0,"ip":0,"op":61,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"nm":"blue-wave","sr":1,"ks":{"o":{"a":1,"k":[{"t":0,"s":[0],"e":[0],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[0],"e":[100],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":8,"s":[100],"e":[100],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":30,"s":[100],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[0],"e":[0],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[0.0,-2.25],[0,0],[0,0],[1.33,-0.77],[0,0],[0,0],[-2.25,0.0],[0,0]],"o":[[0,0],[0,0],[-1.34,-0.77],[0,0],[0,0],[0.0,-2.25],[0,0],[2.25,0.0]],"v":[[17.8099,5.49],[17.8099,6.23],[14.2699,4.18],[9.72994,4.18],[6.18994,6.24],[6.18994,5.49],[9.66994,2.0],[14.3299,2.0]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[1.79,1.21],[0,0],[0,0],[0,0],[0.86,-0.5],[0,0],[0,0],[0,0],[0.0,-1.89],[0,0],[-1.79,-1.21],[0,0],[-0.55,0.0],[-0.43,0.25],[0,0],[0.0,1.9],[0,0]],"o":[[0,0],[0,0],[0,0],[-0.86,-0.5],[0,0],[0,0],[0,0],[-1.75,1.18],[0,0],[0.0,1.89],[0,0],[0.43,0.26],[0.54,0.0],[0,0],[1.76,-1.18],[0,0],[0.0,-1.89]],"v":[[17.84,7.97023],[17.7,7.90023],[16.34,7.12023],[13.52,5.49023],[10.48,5.49023],[7.66,7.11023],[6.3,7.91023],[6.12,8.00023],[4.25,11.2902],[4.25,15.8102],[6.16,19.1302],[10.48,21.6202],[12.0,21.9902],[13.52,21.6202],[17.88,19.1002],[19.75,15.8102],[19.75,11.2902]],"c":true}},"nm":"path-1"},{"ty":"sh","ind":2,"ks":{"a":0,"k":{"i":[[0.38,-0.45],[0,0],[-0.01,-0.15],[0,0],[0.55,0.21],[0,0],[0.14,-0.05],[0,0],[-0.04,0.59],[0,0],[0.1,0.11],[0,0],[-0.57,0.15],[0,0],[-0.08,0.12],[0,0],[-0.33,-0.5],[0,0],[-0.14,-0.04],[0,0]],"o":[[0,0],[-0.1,0.11],[0,0],[0.04,0.59],[0,0],[-0.14,-0.05],[0,0],[-0.55,0.22],[0,0],[0.01,-0.15],[0,0],[-0.38,-0.45],[0,0],[0.15,-0.04],[0,0],[0.32,-0.5],[0,0],[0.08,0.13],[0,0],[0.57,0.15]],"v":[[14.79,13.5002],[14.18,14.2502],[14.02,14.7202],[14.08,15.6802],[13.15,16.3602],[12.26,16.0002],[11.75,16.0002],[10.86,16.3502],[9.93,15.6702],[9.99,14.7102],[9.83,14.2402],[9.21,13.5002],[9.57,12.4002],[10.5,12.1602],[10.9,11.8602],[11.42,11.0602],[12.58,11.0602],[13.1,11.8602],[13.5,12.1602],[14.43,12.4002]],"c":true}},"nm":"path-2"},{"ty":"gf","o":{"a":0,"k":100},"r":1,"bm":0,"g":{"p":3,"k":{"a":0,"k":[0.0,0.7255,0.6353,0.9412,0.55,0.7255,0.6353,0.9412,1.0,0.7255,0.6353,0.9412]}},"s":{"a":0,"k":[12,24]},"e":{"a":0,"k":[12,0]},"t":1,"h":{"a":0,"k":0},"a":{"a":0,"k":0},"nm":"blue-gradient"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"blue-wave","np":5}],"ip":0,"op":61,"st":0,"bm":0,"parent":1,"hasMask":true,"masksProperties":[{"inv":false,"mode":"a","nm":"wave-mask","pt":{"a":1,"k":[{"t":0,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":3,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":9,"s":[{"i":[[0,0],[-9,-3.2],[0,0],[0,0]],"o":[[9,-3.2],[0,0],[0,0],[0,0]],"v":[[-2,13],[26,13],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.25],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":19,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"i":{"x":[0.4],"y":[1.0]},"o":{"x":[0.2],"y":[0.0]}},{"t":30,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,-2],[26,-2],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":36,"s":[{"i":[[0,0],[-9,1.5],[0,0],[0,0]],"o":[[9,1.5],[0,0],[0,0],[0,0]],"v":[[-2,12],[26,12],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":42,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"e":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}],"i":{"x":[0.5],"y":[1.0]},"o":{"x":[0.5],"y":[0.0]}},{"t":60,"s":[{"i":[[0,0],[-9,0],[0,0],[0,0]],"o":[[9,0],[0,0],[0,0],[0,0]],"v":[[-2,26],[26,26],[26,26],[-2,26]],"c":true}]}]},"o":{"a":0,"k":100},"x":{"a":0,"k":0}}]},{"ddd":0,"ind":3,"ty":4,"nm":"white-base","sr":1,"ks":{"o":{"a":0,"k":50},"r":{"a":0,"k":0},"p":{"a":0,"k":[12,12,0]},"a":{"a":0,"k":[12,12,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"sh","ind":0,"ks":{"a":0,"k":{"i":[[0.0,-2.25],[0,0],[0,0],[1.33,-0.77],[0,0],[0,0],[-2.25,0.0],[0,0]],"o":[[0,0],[0,0],[-1.34,-0.77],[0,0],[0,0],[0.0,-2.25],[0,0],[2.25,0.0]],"v":[[17.8099,5.49],[17.8099,6.23],[14.2699,4.18],[9.72994,4.18],[6.18994,6.24],[6.18994,5.49],[9.66994,2.0],[14.3299,2.0]],"c":true}},"nm":"path-0"},{"ty":"sh","ind":1,"ks":{"a":0,"k":{"i":[[1.79,1.21],[0,0],[0,0],[0,0],[0.86,-0.5],[0,0],[0,0],[0,0],[0.0,-1.89],[0,0],[-1.79,-1.21],[0,0],[-0.55,0.0],[-0.43,0.25],[0,0],[0.0,1.9],[0,0]],"o":[[0,0],[0,0],[0,0],[-0.86,-0.5],[0,0],[0,0],[0,0],[-1.75,1.18],[0,0],[0.0,1.89],[0,0],[0.43,0.26],[0.54,0.0],[0,0],[1.76,-1.18],[0,0],[0.0,-1.89]],"v":[[17.84,7.97023],[17.7,7.90023],[16.34,7.12023],[13.52,5.49023],[10.48,5.49023],[7.66,7.11023],[6.3,7.91023],[6.12,8.00023],[4.25,11.2902],[4.25,15.8102],[6.16,19.1302],[10.48,21.6202],[12.0,21.9902],[13.52,21.6202],[17.88,19.1002],[19.75,15.8102],[19.75,11.2902]],"c":true}},"nm":"path-1"},{"ty":"sh","ind":2,"ks":{"a":0,"k":{"i":[[0.38,-0.45],[0,0],[-0.01,-0.15],[0,0],[0.55,0.21],[0,0],[0.14,-0.05],[0,0],[-0.04,0.59],[0,0],[0.1,0.11],[0,0],[-0.57,0.15],[0,0],[-0.08,0.12],[0,0],[-0.33,-0.5],[0,0],[-0.14,-0.04],[0,0]],"o":[[0,0],[-0.1,0.11],[0,0],[0.04,0.59],[0,0],[-0.14,-0.05],[0,0],[-0.55,0.22],[0,0],[0.01,-0.15],[0,0],[-0.38,-0.45],[0,0],[0.15,-0.04],[0,0],[0.32,-0.5],[0,0],[0.08,0.13],[0,0],[0.57,0.15]],"v":[[14.79,13.5002],[14.18,14.2502],[14.02,14.7202],[14.08,15.6802],[13.15,16.3602],[12.26,16.0002],[11.75,16.0002],[10.86,16.3502],[9.93,15.6702],[9.99,14.7102],[9.83,14.2402],[9.21,13.5002],[9.57,12.4002],[10.5,12.1602],[10.9,11.8602],[11.42,11.0602],[12.58,11.0602],[13.1,11.8602],[13.5,12.1602],[14.43,12.4002]],"c":true}},"nm":"path-2"},{"ty":"fl","c":{"a":0,"k":[1,1,1,1]},"o":{"a":0,"k":100},"r":1,"bm":0,"nm":"white-50"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0},"nm":"Transform"}],"nm":"white-base","np":5}],"ip":0,"op":61,"st":0,"bm":0,"parent":1}],"markers":[],"meta":{"a":"WorkBuddy","d":"Tab icon: blue wave select / deselect"}}};
   var anims = {};
   var stopListeners = {};
   var current = null;
@@ -6542,5 +6888,46 @@
   }); }
 })();
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+(function(){
+  function paintActiveIcon(){
+    var btn=document.querySelector('.bottom-btn.active');
+    if(!btn) return;
+    var svg=btn.querySelector('.nav-lottie svg');
+    if(!svg) return;
+    var grads=svg.querySelectorAll('linearGradient');
+    var col='#b9a2f0';   /* 纯淡紫 */
+    grads.forEach(function(g){
+      var stops=g.querySelectorAll('stop');
+      if(!stops.length) return;
+      stops.forEach(function(s){ s.setAttribute('stop-color',col); });
+    });
+    // 白色/透明填充的路径也染成淡紫，保证整体统一
+    svg.querySelectorAll('path[fill="#ffffff"],path[fill="rgb(255,255,255)"]').forEach(function(p){
+      p.setAttribute('fill',col);
+    });
+  }
+  // 初始与切页后多次触发，覆盖 Lottie 重绘
+  [100,500,900,1600,2400].forEach(function(t){ setTimeout(paintActiveIcon,t); });
+  var obs=new MutationObserver(function(){ paintActiveIcon(); setTimeout(paintActiveIcon,60); setTimeout(paintActiveIcon,320); });
+  document.querySelectorAll('.bottom-btn').forEach(function(b){ obs.observe(b,{attributes:true,attributeFilter:['class']}); });
+})();
+</script>
+
+
+
+
 </body>
 </html>
