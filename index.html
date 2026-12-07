@@ -2423,7 +2423,8 @@
             var hit = false;
             for (var i = 0; i < localStorage.length; i++) {
                 var k = localStorage.key(i);
-                if (!k || k.indexOf('supabase.auth.token') === -1) continue;
+                // 兼容 Supabase JS v2 的 sb-<projectref>-auth-token 及旧版 key
+                if (!k || (k.indexOf('-auth-token') === -1 && k.indexOf('supabase.auth.token') === -1)) continue;
                 var raw = localStorage.getItem(k);
                 if (!raw) continue;
                 var o = JSON.parse(raw);
@@ -7398,9 +7399,5 @@
 
 
 
-<script>
-setTimeout(function(){var sp=document.getElementById('splash'); if(sp) sp.classList.add('hidden');},800);
-
-</script>
 </body>
 </html>
