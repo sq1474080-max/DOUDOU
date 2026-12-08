@@ -5553,6 +5553,8 @@
                 // 盲盒配置
                 if (!s.box || typeof s.box !== 'object') s.box = {};
                 if (typeof s.box.cycleDays !== 'number' || s.box.cycleDays < 1) s.box.cycleDays = 7;
+                // 累计天数起算日：改周期后从当天重新起算，历史天数不再折算。老用户默认很早的日期=行为不变
+                if (typeof s.box.cycleBase !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.box.cycleBase)) s.box.cycleBase = '1970-01-01';
                 if (typeof s.box.pending !== 'number' || s.box.pending < 0) s.box.pending = 0; // 倒计时到期获得的待开启数量（初始 0）
                 if (typeof s.box.bought !== 'number' || s.box.bought < 0) s.box.bought = 0; // 兑换购买的即时抽盒机会
                 if (typeof s.box.lastDue !== 'string') s.box.lastDue = '';
@@ -6537,10 +6539,16 @@
             }
 
             // ---------- 盲盒舱：按累计完美打卡天数发放 ----------
+            // 自起算日（改周期当天）之后累计的完美打卡日：起算当天不计，从次日开始数
+            function bbCycleDays(){
+                stmInitState();
+                const base = state.starman.box.cycleBase || '1970-01-01';
+                return (state.starman.perfectDays||[]).filter(function(d){ return d > base && d <= getBeijingDateStr(); }).length;
+            }
             function bbCalcDue(){
                 stmInitState();
                 const cycle = Math.max(1, state.starman.box.cycleDays||7);
-                const C = stmCalcDays();
+                const C = bbCycleDays();
                 const done = C % cycle;
                 const remain = done === 0 ? cycle : cycle - done;
                 return { cycle: cycle, total: C, done: done, remain: remain };
@@ -6550,7 +6558,7 @@
                 stmInitState();
                 const box = state.starman.box;
                 const cycle = Math.max(1, box.cycleDays||7);
-                const tiers = Math.floor(stmCalcDays() / cycle);
+                const tiers = Math.floor(bbCycleDays() / cycle);
                 if (!box.grantAligned){
                     // 首次/升级：对齐当前档位，不补发历史
                     box.grantedTiers = Math.max(box.grantedTiers||0, tiers);
@@ -6608,29 +6616,48 @@
                 });
             }
             /* ---------- 盲盒舱：设置下一个盲盒获得天数（管理员） ---------- */
+            // 统一管理"当前可抽总数"：方向与开盒扣减一致（先清打卡池 pending，数量全归 bought），不区分来源
+            function bbSetTotal(n){
+                stmInitState();
+                const box = state.starman.box;
+                box.pending = 0;
+                box.bought = Math.max(0, n|0);
+            }
             function bbOpenBoxSettingDialog(){
                 if (!isSuperAdmin()) return;
-                const cur = Math.max(1, state.starman.box.cycleDays||7);
-                const hr = (typeof state.starman.box.hiddenRate === 'number') ? state.starman.box.hiddenRate : 5;
+                stmInitState();
+                const box = state.starman.box;
+                const cur = Math.max(1, box.cycleDays||7);
+                const hr = (typeof box.hiddenRate === 'number') ? box.hiddenRate : 5;
+                const curTotal = (box.pending||0) + (box.bought||0); // 预填 = 当前可抽总数
                 showModal({
                     title: '盲盒设置',
-                    contentHTML: '<label>每累计多少个完美打卡日送 1 个盲盒</label>'
+                    contentHTML: '<label>盲盒数量</label>'
+                        + '<input id="bbBoxTotal" type="number" min="0" step="1" value="'+curTotal+'">'
+                        + '<label style="margin-top:12px">累计天数</label>'
                         + '<input id="bbCycleDays" type="number" min="1" max="60" value="'+cur+'">'
                         + '<label style="margin-top:12px">隐藏款概率（%）</label>'
                         + '<input id="bbHiddenRate" type="number" min="0" max="20" value="'+hr+'">',
                     confirmText: '保存',
                     onConfirm: ()=>{
+                        // 盲盒数量：≥0 无上限；空/非法回退到当前值（确保填 0 生效，不被 || 吞掉）
+                        const tEl = document.getElementById('bbBoxTotal');
+                        let n = parseInt((tEl && tEl.value) || '', 10);
+                        if (isNaN(n)) n = curTotal;
+                        n = Math.max(0, n);
+                        bbSetTotal(n);
+                        // 累计天数：改了才重置起算点为今天、档位归零，历史天数不补发
                         const el = document.getElementById('bbCycleDays');
                         const v = Math.max(1, Math.min(60, parseInt((el && el.value) || '', 10) || cur));
                         const hrEl = document.getElementById('bbHiddenRate');
                         const h = Math.max(0, Math.min(20, parseInt((hrEl && hrEl.value) || '', 10) || 0));
-                        const box = state.starman.box;
-                        box.cycleDays = v;
+                        if (v !== box.cycleDays){
+                            box.cycleDays = v;
+                            box.cycleBase = getBeijingDateStr();
+                            box.grantedTiers = 0;
+                            box.grantAligned = true;
+                        }
                         box.hiddenRate = h;
-                        const t = Math.floor(stmCalcDays() / v);
-                        if (t > (box.grantedTiers||0)) box.pending = (box.pending||0) + (t - box.grantedTiers);
-                        box.grantedTiers = Math.max(box.grantedTiers||0, t);
-                        box.grantAligned = true;
                         saveState();
                         bbRenderPod();
                         if (currentView === 'stats') renderStatsPage();
