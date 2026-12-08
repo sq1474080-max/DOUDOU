@@ -2221,7 +2221,20 @@
         }
         /* ===== 2. 横屏兑换记录区块：高度对齐「兑换商店标题+可用星值hero」≈194px ===== */
         @media (min-width:900px), (orientation: landscape){
-            #viewShop .shop-side > .section-wrapper{ height:194px !important; }
+            #viewShop .shop-side > .section-wrapper{
+                height:194px !important;
+                display:flex !important;
+                flex-direction:column !important;
+                overflow:hidden !important;
+            }
+            /* 标题固定不压缩，明细区吃掉剩余高度并在卡片内部滚动——明细始终落在底层卡片上 */
+            #viewShop .shop-side > .section-wrapper > .section-title{ flex:0 0 auto !important; }
+            #viewShop .shop-side #shopRedeemLog{
+                flex:1 1 auto !important;
+                min-height:0 !important;
+                max-height:none !important;
+                overflow-y:auto !important;
+            }
         }
         /* ===== 3. 完美打卡/未完成底色互换：完美打卡=青柠绿，未完成=淡紫 ===== */
         .calendar-card .calendar-day.completed{ background:#cdf555 !important; color:#ffffff !important; }
