@@ -76,22 +76,7 @@
             overflow: hidden; padding: 24px;
         }
         .splash.hidden { display: none; }
-        .splash-decor { position: absolute; border-radius: 50%; background: rgba(255,255,255,.45); filter: blur(2px); pointer-events: none; }
-        .splash-decor-1 { width: 220px; height: 220px; top: -70px; left: -60px; }
-        .splash-decor-2 { width: 160px; height: 160px; bottom: -50px; right: -40px; background: rgba(244,198,92,.28); }
-        .splash-decor-3 { width: 90px; height: 90px; top: 18%; right: 12%; background: rgba(255,255,255,.5); }
-        .splash-card {
-            position: relative; z-index: 1; width: 100%; max-width: 380px;
-            background: rgba(255,255,255,.94); border-radius: 30px;
-            padding: 38px 28px 30px; text-align: center;
-            box-shadow: 0 18px 50px rgba(90,150,210,.22), 0 2px 8px rgba(0,0,0,.04);
-        }
-        .splash-logo { width: 108px; height: 108px; margin: 0 auto 12px; filter: drop-shadow(0 8px 14px rgba(244,198,92,.4)); animation: splashFloat 3.2s ease-in-out infinite; }
-        .splash-logo svg { width: 100%; height: 100%; display: block; }
         @keyframes splashFloat { 0%,100%{ transform:translateY(0) rotate(-3deg); } 50%{ transform:translateY(-9px) rotate(3deg); } }
-        .splash-title { font-size: 28px; font-weight: 900; color: var(--accent); letter-spacing: 1px; margin-bottom: 8px; }
-        .splash-subtitle { font-size: 13px; font-weight: 700; color: var(--text-sub); margin-bottom: 28px; }
-        .splash-form { display: flex; flex-direction: column; gap: 12px; }
         .splash-input {
             width: 100%; box-sizing: border-box; padding: 13px 16px;
             border: 1.5px solid var(--border-light); border-radius: 14px;
@@ -102,15 +87,6 @@
         .splash-input::placeholder { color: #c4c4c4; font-weight: 600; }
         .splash-err { color: #e05252; font-size: 12px; font-weight: 700; line-height: 1.4; }
         .splash-err.hidden { display: none; }
-        .splash-btn {
-            margin-top: 6px; width: 100%; padding: 15px; border: none; border-radius: 16px;
-            background: var(--accent); color: #fff; font-size: 17px; font-weight: 900; letter-spacing: 4px;
-            cursor: pointer; box-shadow: 0 8px 20px rgba(116,176,225,.45);
-            transition: transform .16s ease, opacity .16s ease; -webkit-tap-highlight-color: transparent;
-        }
-        .splash-btn:active { transform: scale(.97); }
-        .splash-btn:disabled { opacity: .6; cursor: default; }
-        .splash-foot { margin-top: 18px; font-size: 11px; color: #c4c4c4; font-weight: 600; }
 
         .zoom-icon {
             transform: scale(2);
@@ -120,50 +96,6 @@
             z-index: 10;
             display: block;
         }
-
-        .app-header {
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            align-items: center;
-            margin-bottom: 12px;
-            background: var(--bg-nav);
-            border-radius: var(--radius-btn);
-            padding: 4px 10px;
-            box-shadow: var(--shadow-soft);
-            flex-shrink: 0;
-            border: 1px solid var(--border-light);
-        }
-
-        .header-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            background: transparent;
-            border: none;
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--text-sub);
-            padding: 6px 12px;
-            border-radius: var(--radius-btn);
-            cursor: pointer;
-            transition: 0.3s;
-        }
-        .header-btn.active {
-            color: var(--text-main);
-            background: var(--bg-card);
-        }
-        .admin-tools { display:flex; align-items:center; justify-content:flex-end; gap:6px; }
-        .admin-tool-btn {
-            width:34px; height:34px; flex:0 0 34px;
-            display:grid; place-items:center;
-            border:none; border-radius:9px; cursor:pointer;
-            background:transparent; color:var(--text-sub);
-            padding:0; transition:background .2s ease,color .2s ease;
-        }
-        .admin-tool-btn:hover { background:var(--bg-card); color:var(--accent); }
-        .admin-tool-btn:active { background:var(--bg-card); }
-        .admin-tool-btn svg { width:17px; height:17px; display:block; }
 
         .layout-container {
             display: flex;
@@ -269,16 +201,6 @@
         .avatar[style*="url"] ~ .avatar-eye,
         .avatar[style*="url"] ~ .avatar-smile { display: none; }
 
-        .profile-name {
-            font-weight: 800;
-            font-size: 16px;
-            color: var(--text-main);
-            text-align: center;
-            max-width: 100px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
 
         .edit-profile-btn {
             background: var(--bg-page);
@@ -588,7 +510,7 @@
             line-height: 1;
         }
         .tag-green { background: var(--accent-light); color: var(--accent); }
-        .tag-purple, .tag-pink, .tag-blue { background: var(--bg-page); color: var(--text-main); }
+        .tag-purple, .tag-pink { background: var(--bg-page); color: var(--text-main); }
         .tag-orange { background: color-mix(in srgb, var(--accent-warm) 30%, var(--bg-wrapper)); color: var(--text-main); }
         .tag-date { background: transparent; color: var(--text-sub); padding-left: 0; }
         .tag-today { background: var(--accent-light); color: var(--accent); }
@@ -717,18 +639,6 @@
         .hidden { display: none !important; }
 
         #examTaskList { display: flex; flex-direction: column; gap: 12px; }
-        .exam-item {
-            background: var(--bg-card);
-            border-radius: var(--radius-card);
-            padding: 16px;
-            margin-bottom: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            width: 100%;
-            box-shadow: var(--shadow-card);
-            border: 1px solid var(--border-light);
-        }
         .exam-score-input {
             width: 90px;
             padding: 8px 12px;
@@ -1252,7 +1162,6 @@
             #statsPageContent, .shop-layout { max-width: 1200px; margin-left: auto; margin-right: auto; }
             /* 统计页标题与商店页标题同款居中：进入 1200px 容器，位置一致 */
             #viewStats > .shop-page-title{ max-width:1200px; margin-left:auto !important; margin-right:auto !important; padding-left:4px; }
-            .app-header { max-width: 1200px; width: 100%; margin: 0 auto 12px auto; }
             .layout-container {
                 display: grid;
                 grid-template-columns: 380px 1fr;
@@ -1297,8 +1206,6 @@
             pointer-events:none; z-index:1;
         }
         .stm-info{position:relative;z-index:2;flex:0 0 38%;min-width:0;display:flex;flex-direction:column}
-        .stm-label{font-size:14px;font-weight:800;letter-spacing:.5px;opacity:.94}
-        .stm-label span{font-size:12px;font-weight:700;opacity:.75;letter-spacing:0}
         .stm-num{display:flex;align-items:baseline;gap:4px;
             font-size:42px;font-weight:900;line-height:1;margin:10px 0 4px;letter-spacing:-.02em}
         .stm-num span{font-size:14px;font-weight:800;opacity:.9}
@@ -1420,8 +1327,6 @@
         .starman-card .stm-info, .starman-card .stm-info * { text-align:left; }
         .starman-card .stm-info { align-items:flex-start; }
         .stm-state { min-height:54px; }
-        .stm-name { font-size:32px; font-weight:900; display:inline-block; transform:translate(12px,-6px); letter-spacing:-1.5px; line-height:1.05; }
-        .stm-lock-tag { font-size:11px; font-weight:800; opacity:.75; margin-left:8px; vertical-align:middle; }
         .stm-figure { height:262px; }
         .stm-figure-img { height:246px; }
         .stm-anim-fig { height:334px; }
@@ -1446,19 +1351,11 @@
         .stm-anim-fig { height:266px !important; }
         .stm-anim-fig img { height:266px !important; }
         @media (orientation: landscape) { .stm-figure{height:210px !important;} .stm-figure-img{height:196px !important;} }
-        .stm-label { margin-bottom:2px; }
         .stm-num { margin:8px 0 2px !important; }
         .stm-sub { margin-top:0; }
         .stm-info-foot { padding-top:8px !important; }
         .stm-state { min-height:54px; }
-        .stm-name { transform:translate(0,-12px) !important; }
-        .stm-lock-tag { margin-left:0 !important; transform:translateY(-12px); display:inline-block; }
         .stm-prog { margin-top:5px !important; }
-        .stm-upimg{position:absolute;z-index:8;right:8px;top:8px;height:26px;padding:0 10px;
-            border:none;border-radius:13px;background:rgba(255,255,255,.9);color:#2A79C6;
-            font-size:11px;font-weight:900;cursor:pointer;box-shadow:0 2px 8px rgba(11,52,92,.25)}
-        .stm-upimg:active{transform:scale(.94)}
-        .stm-upimg.hidden{display:none}
 
         @media (orientation: landscape) {
             #statsPageContent {
@@ -1502,8 +1399,6 @@
             #statsPageContent .starman-card .stm-figure { height: 240px !important; }
             #statsPageContent .starman-card .stm-figure-img { height: 220px !important; }
             #statsPageContent .starman-card .stm-num { font-size: 46px !important; }
-            #statsPageContent .starman-card .stm-name { font-size: 32px !important; transform:none !important; }
-            #statsPageContent .starman-card .stm-lock-tag { transform:none !important; vertical-align:middle; }
             #statsPageContent .starman-card .stm-state { min-height: 0 !important; }
         }
 
@@ -1630,8 +1525,12 @@
         @media (orientation: landscape){
             #statsPageContent .bb-cab{margin:0}
             #statsPageContent .bb-cab-grid{display:flex;flex-wrap:nowrap;grid-template-columns:none;gap:8px;
-                overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-            #statsPageContent .bb-cab-grid .bb-cab-item{flex:0 0 calc((100% - 40px)/6);min-width:0}
+                overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;
+                /* 提升为独立合成层 + 提示滑动，减少横屏滑动掉帧 */
+                transform:translateZ(0);-webkit-transform:translateZ(0);will-change:scroll-position}
+            #statsPageContent .bb-cab-grid .bb-cab-item{flex:0 0 calc((100% - 40px)/6);min-width:0;
+                /* 限制每张卡的重绘范围，滑动时互不牵连 */
+                contain:layout paint style}
             .bb-cab-modal .bb-cab-grid{grid-template-columns:repeat(6,1fr)}
         }
         /* iPad / 横屏（含宽屏）：默认展开展示柜；按钮保留，可收起/再次展开 */
@@ -1678,9 +1577,9 @@
         .bb-id-name{font-size:15px;font-weight:900;margin-top:6px}
         .bb-id-meta{font-size:10.5px;font-weight:700;color:#9a8352;margin-top:4px}
         .bb-reveal-actions{display:flex;gap:10px;margin-top:14px}
-        .bb-btn-collect,.bb-btn-again{border:none;border-radius:14px;font-size:13px;font-weight:900;padding:11px 18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+        .bb-btn-collect{border:none;border-radius:14px;font-size:13px;font-weight:900;padding:11px 18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
         .bb-btn-collect{background:linear-gradient(135deg,#ffd36a,#ffab3d);color:#5a3a12;box-shadow:0 6px 16px rgba(255,170,60,.35)}
-        .bb-btn-again{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)}
+        
         /* 揭晓阶段：WEBP 已收拢消失，人物在正中心弹出；两者不同屏 */
         .bb-open-layer.step-reveal .bb-reveal{opacity:1;transform:none}
         .bb-open-layer.step-reveal .bb-descend{display:block;animation:bbDescend .9s ease-out}
@@ -2131,7 +2030,6 @@
         #statsPageContent .bb-pod-section .bb-pod-text span,
         #statsPageContent .bb-cab-head,
         #statsPageContent .bb-cab-head *,
-        #statsPageContent .bb-cab-tip,
         #statsPageContent .bb-cab-name,
         #statsPageContent .bb-cab-kind{ color:#ffffff !important; }
         #statsPageContent .bb-cab-item{
@@ -2198,6 +2096,8 @@
         }
         /* ===== 星际盲盒舱「展示馆」按钮：字体改黑（需压过 .bb-pod-title * 白字规则） ===== */
         #statsPageContent .bb-pod-section .bb-pod-title #stmViewCab{ color:#1c1c1e !important; }
+        /* ===== 星际盲盒舱「设置」按钮：字体由白改黑（同上，压过白字规则） ===== */
+        #statsPageContent .bb-pod-section .bb-pod-title #bbBoxSetting{ color:#1c1c1e !important; }
 </style>
 <style>
         /* ===== 1. 横屏展示馆(.bb-cab)：黑色 → 白色液态玻璃（连带内部字色改深） ===== */
@@ -2211,7 +2111,6 @@
             }
             #statsPageContent .bb-cab-head,
             #statsPageContent .bb-cab-head *,
-            #statsPageContent .bb-cab-tip,
             #statsPageContent .bb-cab-name,
             #statsPageContent .bb-cab-kind{ color:#1c1c1e !important; }
             #statsPageContent .bb-cab-item{
@@ -2289,11 +2188,11 @@
         #statsPageContent .bb-cab-item.bb-hidden .bb-cab-thumb{
             background:transparent !important;
         }
-        /* 隐藏款人物：淡黄色柔光晕（替代原淡黄底色块） */
+        /* 隐藏款人物：淡黄色柔光晕（单层小半径，降低横屏滑动时的重绘开销） */
         .bb-cab-item.bb-hidden .bb-cab-thumb img:not(.bb-lockimg),
         .bb-cab-modal .bb-cab-item.bb-hidden .bb-cab-thumb img:not(.bb-lockimg),
         #statsPageContent .bb-cab-item.bb-hidden .bb-cab-thumb img:not(.bb-lockimg){
-            filter:drop-shadow(0 0 10px rgba(255,214,102,.85)) drop-shadow(0 0 20px rgba(255,224,130,.55)) !important;
+            filter:drop-shadow(0 0 7px rgba(255,214,102,.8)) !important;
         }
         /* 文字保留：名字/隐藏款普通款（确保深色可读，不被之前的白字规则影响） */
         .bb-cab-item .bb-cab-name,
@@ -2325,7 +2224,6 @@
                 #f6f5ef !important;
         }
         /* 旧装饰/白框一律不显示 */
-        .splash-decor, .splash-card{ display:none !important; }
         /* 登录页主体：顶部WebP展示区 + 下方黑色胶囊按钮 */
         .splash-new{
             position:relative; z-index:1;
@@ -3182,10 +3080,7 @@
             function isDailyTask(task) { return !!task.daily; }
             function isPeriodTask(task) { return !task.daily && !!task.endDate; }
 
-            function isTaskCheckedToday(taskId) {
-                return isCheckedOnDate(taskId, getBeijingDateStr());
-            }
-            function isTaskInValidPeriod(task, today) {
+                        function isTaskInValidPeriod(task, today) {
                 const start = task.startDate || today;
                 if (today < start) return false;
                 if (isDailyTask(task)) return !task.endDate || today <= task.endDate;
@@ -3844,13 +3739,7 @@
                 return document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
             }
 
-            function applyVisibleView(view) {
-                ['home', 'shop', 'stats'].forEach(v => {
-                    const el = getViewRoot(v);
-                    if (el) el.classList.toggle('hidden', v !== view);
-                });
-            }
-
+            
             function slideDistance() {
                 return Math.min(window.innerWidth, 340);
             }
@@ -5571,7 +5460,6 @@
                 if (typeof s.box.cycleBase !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.box.cycleBase)) s.box.cycleBase = '1970-01-01';
                 if (typeof s.box.pending !== 'number' || s.box.pending < 0) s.box.pending = 0; // 倒计时到期获得的待开启数量（初始 0）
                 if (typeof s.box.bought !== 'number' || s.box.bought < 0) s.box.bought = 0; // 兑换购买的即时抽盒机会
-                if (typeof s.box.lastDue !== 'string') s.box.lastDue = '';
                 // 隐藏款概率（0–20%，默认 5%）
                 if (typeof s.box.hiddenRate !== 'number' || s.box.hiddenRate < 0 || s.box.hiddenRate > 20) s.box.hiddenRate = 5;
                 // 累计打卡发放：已发放到第几档（每满 cycleDays 个完美打卡日为一档）
@@ -5584,7 +5472,6 @@
                 if (!s.box.zeroBase){
                     s.box.zeroBase = formatDate(getBeijingNow());
                     s.box.pending = 0;
-                    s.box.lastDue = s.box.zeroBase;
                     try { saveState(true); } catch(e){} // 只写本地，启动期绝不推云
                 }
                 // 盲盒兑换商品配置（固定卡，管理员可改价≤50、可换图）
@@ -5660,12 +5547,7 @@
                     return sum + (r && r.date===today ? (r.value||0) : 0);
                 },0);
             }
-            function bbAddDupStar(){
-                stmInitState();
-                state.starman.dupStarLog.push({ date:getBeijingDateStr(), value:1, at:Date.now() });
-                saveState();
-            }
-            // 今日已兑换盲盒数（跨天自动归零，上限 5）；isSuperAdmin 不受限
+                        // 今日已兑换盲盒数（跨天自动归零，上限 5）；isSuperAdmin 不受限
             const BB_DAILY_LIMIT = 5;
             function bbTodayRedeemed(){
                 stmInitState();
@@ -5794,22 +5676,8 @@
                 return [];
             }
 
-            function stmDisplayIndex(){
-                let idx = -1;
-                getStarmanList().forEach(function(s,i){ if (stmIsUnlocked(s)) idx = i; });
-                return idx;
-            }
-
-            function stmNextInfo(f){
-                const cur = stmFigDays(f);
-                const list = getStarmanList();
-                for (let i=0;i<list.length;i++){
-                    if (cur < list[i].days)
-                        return { name:list[i].name, remain:list[i].days - cur };
-                }
-                return null;
-            }
-
+            
+            
             let stmPendingFocus = -1; // 解锁后待聚焦的形象索引
             let stmCurIndex = 0;      // 当前展示的形象索引（逐级揭示）
 
@@ -5896,23 +5764,7 @@
                 '</svg>'
             );
             let stmFigLoadSeq = 0;
-            function stmSetFigSrc(img, item){
-                const cands = [];
-                [item.animImg, item.img, STM_FALLBACK_IMG].forEach(function(v){ if (v && cands.indexOf(v) < 0) cands.push(v); });
-                const seq = ++stmFigLoadSeq;
-                img.onerror = function(){
-                    if (seq !== stmFigLoadSeq) return; // 已被新的切换取代，忽略过期失败
-                    const cur = cands.indexOf(img.getAttribute('data-stm-src'));
-                    const next = cur + 1;
-                    if (next < cands.length){ img.setAttribute('data-stm-src', cands[next]); img.src = cands[next]; }
-                    else { img.onerror = null; } // 兜底也已失败，停止避免死循环
-                };
-                const first = cands[0] || STM_FALLBACK_IMG;
-                img.setAttribute('data-stm-src', first);
-                img.src = first;
-                img.alt = item.name;
-            }
-
+            
             // 当前选中的展示柜星人：选中态以「本机」为准，各设备互不干扰（不随云端同步）
             // 只存本机 localStorage；首次打开 / 记录失效 / 记录的角色被删 → 默认回到星星人 daze
             const LOCAL_SELECTED_KEY = 'star_task_selected_local';
@@ -5958,11 +5810,7 @@
                 let i = Math.max(0, Math.min(f.expressions.length-1, f.exprIndex||0));
                 return f.expressions[i];
             }
-            function bbExprSrc(f, e){
-                if (!e) return STM_FALLBACK_IMG;
-                return e.animImg || e.img || (f && f.img) || STM_FALLBACK_IMG;
-            }
-
+            
             // 上方卡：展示当前选中星人的当前表情包
             function bbRenderTop(anim){
                 const fig = document.getElementById('stmFigure');
@@ -5979,27 +5827,39 @@
                 const exps = f.expressions||[];
 
                 const paint = ()=>{
-                    // 图片：动态图优先、其次静态图、最后默认静态图；未解锁剪影处理
+                    // 图片候选：动态图优先 → 静态图 → 形象默认图 → 内置兜底；未解锁只用形象默认图做剪影
                     const seq = ++stmFigLoadSeq;
-                    img.onerror = function(){
-                        if (seq !== stmFigLoadSeq) return;
-                        if (img.getAttribute('data-stm-src') !== STM_FALLBACK_IMG){
-                            img.setAttribute('data-stm-src', STM_FALLBACK_IMG);
-                            img.src = STM_FALLBACK_IMG;
-                        } else img.onerror = null;
+                    const candidates = [];
+                    const pushCand = function(v){ if (v && candidates.indexOf(v) === -1) candidates.push(v); };
+                    if (ok){
+                        pushCand(e && e.animImg); pushCand(e && e.img); pushCand(f.img); pushCand(STM_FALLBACK_IMG);
+                    } else {
+                        pushCand(f.img); pushCand(STM_FALLBACK_IMG);
+                    }
+                    const altText = f.name + (e && e.name ? (' · '+e.name) : '');
+
+                    // 预加载：加载期间保留上一张图（不出现白底），新图解码完成后才瞬时替换；
+                    // 缓存命中时 onload 立即触发，几乎无延迟。stmFigLoadSeq 保证快速连点只有最后一次生效。
+                    const tryLoad = function(idx){
+                        if (seq !== stmFigLoadSeq) return; // 已被新的切换取代，整个放弃
+                        if (idx >= candidates.length) return;
+                        const url = candidates[idx];
+                        const probe = new Image();
+                        probe.onload = function(){
+                            if (seq !== stmFigLoadSeq) return; // 过期加载，忽略
+                            img.setAttribute('data-stm-src', url);
+                            img.src = url;              // 已解码，瞬时替换，不留白底
+                            img.alt = altText;
+                            fig.classList.toggle('locked', !ok);
+                            img.style.opacity = ''; img.style.transform = '';
+                        };
+                        probe.onerror = function(){ if (seq === stmFigLoadSeq) tryLoad(idx + 1); };
+                        probe.src = url;
                     };
-                    // 未解锁的表情不加载真实图，改用形象默认图做剪影，避免提前泄露
-                    const src = ok ? bbExprSrc(f, e) : (f.img || STM_FALLBACK_IMG);
-                    img.setAttribute('data-stm-src', src);
-                    img.src = src;
-                    img.alt = f.name + (e && e.name ? (' · '+e.name) : '');
-                    fig.classList.toggle('locked', !ok);
-                    img.style.opacity = ''; img.style.transform = '';
+                    tryLoad(0);
                 };
-                if (anim){
-                    img.style.opacity='0'; img.style.transform='scale(.9)';
-                    setTimeout(paint, 130);
-                } else paint();
+                // 不再先淡出旧图：加载期间旧图保持可见，新图就绪瞬时替换（配合 CSS .3s 过渡呈现柔和切换）
+                paint();
 
                 // 星人名称：形象正上方
                 if (nameEl) nameEl.textContent = f.name;
@@ -6118,60 +5978,7 @@
 
             var stmAnimTimers = [];
             function stmClearAnimTimers(){ stmAnimTimers.forEach(clearTimeout); stmAnimTimers = []; }
-            function stmPlayUnlock(item, days){
-                const layer = document.getElementById('stmAnim');
-                const fig = document.getElementById('stmAnimFig');
-                const txt = document.getElementById('stmAnimTxt');
-                const name = document.getElementById('stmAnimName');
-                const day = document.getElementById('stmAnimDay');
-                const star = document.getElementById('stmAnimStar');
-                const nav = document.getElementById('navStats');
-                if (!layer || !fig || !star) return;
-
-                fig.innerHTML = `<img src="${item.img}" alt="${item.name}">`;
-                name.textContent = item.name;
-                day.textContent = `第 ${days} 个完美打卡日`;
-
-                stmClearAnimTimers();
-                layer.classList.remove('open');
-                fig.classList.remove('out');
-                if (txt) txt.classList.remove('out');
-                star.classList.remove('show','fly');
-                if (nav) nav.classList.remove('stm-nav-hit');
-                void layer.offsetWidth;
-
-                const sr = star.getBoundingClientRect();
-                const nr = nav ? nav.getBoundingClientRect() : {left:window.innerWidth/2, top:window.innerHeight-40, width:40, height:40};
-                const scale = sr.width / (star.offsetWidth || 1) || 1;
-                const dx = (nr.left + nr.width/2 - (sr.left + sr.width/2)) / scale;
-                const dy = (nr.top + nr.height/2 - (sr.top + sr.height/2)) / scale;
-                layer.style.setProperty('--dx', dx + 'px');
-                layer.style.setProperty('--dy', dy + 'px');
-
-                layer.classList.add('open');
-
-                stmAnimTimers.push(setTimeout(function(){
-                    fig.classList.add('out');
-                    if (txt) txt.classList.add('out');
-                    star.classList.remove('show','fly');
-                    void star.offsetWidth;
-                    star.classList.add('show');
-                }, 1500));
-
-                stmAnimTimers.push(setTimeout(function(){
-                    star.classList.add('fly');
-                    if (nav){ void nav.offsetWidth; nav.classList.add('stm-nav-hit'); }
-                }, 1950));
-
-                stmAnimTimers.push(setTimeout(function(){
-                    layer.classList.remove('open');
-                    fig.classList.remove('out');
-                    if (txt) txt.classList.remove('out');
-                    star.classList.remove('show','fly');
-                    if (nav) nav.classList.remove('stm-nav-hit');
-                }, 3500));
-            }
-
+            
             /* ---------- 打卡解锁新表情：简化星光动画（去黑层、旋转两圈飞向底部统计图标） ---------- */
             function bbFindNewUnlockedExpr(){
                 stmInitState();
@@ -6356,24 +6163,7 @@
             }); }
             function bbFigSrc(f){ return (f && (f.img||f.animImg)) || STM_FALLBACK_IMG; }
 
-            // ---------- 展示柜 ----------
-            function bbToggleCabinet(){
-                const cab = document.getElementById('bbCab');
-                if (!cab) return;
-                cab.classList.toggle('bb-open');
-                const btn = document.getElementById('stmViewCab');
-                if (btn) btn.textContent = cab.classList.contains('bb-open') ? '收起图鉴' : '查看图鉴';
-                if (cab.classList.contains('bb-open')) setTimeout(()=>cab.scrollIntoView({behavior:'smooth',block:'start'}), 60);
-            }
-            function bbInitCabinetVisibility(){
-                const cab = document.getElementById('bbCab');
-                if (!cab) return;
-                const isLandscape = window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 900;
-                cab.classList.toggle('bb-open', isLandscape); // 横屏/宽屏默认展开，竖屏默认收起
-                const btn = document.getElementById('stmViewCab');
-                if (btn) btn.textContent = isLandscape ? '收起图鉴' : '查看图鉴';
-            }
-            /* ---------- 展示馆：弹窗形式（替代页面下方区块） ---------- */
+                        /* ---------- 展示馆：弹窗形式（替代页面下方区块） ---------- */
             let bbModalSelId = null; // 展示柜弹窗中当前高亮的形象 ID
             function bbOpenCabinetModal(){
                 const root = document.getElementById('modalRoot');
@@ -6429,6 +6219,8 @@
                 if (cnt) cnt.textContent = list.length;
                 grid.innerHTML = list.map(function(f){
                     const obtained = stmIsUnlocked(f);
+                    // 未获得的原始口径（管理员不能用 stmIsUnlocked，它对管理员恒 true）
+                    const owned = (state.starman.unlockedIds||[]).indexOf(f.id) !== -1;
                     // 管理员不受剪影限制，未获得也直接显示真实图与名字
                     const visible = obtained || isAdmin;
                     const selected = !!(selId && selId === f.id);
@@ -6437,8 +6229,10 @@
                     const inner = visible
                         ? '<img src="'+bbFigSrc(f)+'" alt="" loading="lazy">'
                         : '<img src="'+bbFigSrc(f)+'" alt="" class="bb-lockimg"><span class="bb-cab-lock">未获得</span>';
+                    // 锁头亮起 = 未获得（锁住 或 没抽到），与点击解锁口径一致，形成视觉闭环
+                    const lockOn = (f.locked === true || !owned);
                     const lockBtn = isAdmin
-                        ? '<button class="bb-cab-lockbtn'+(f.locked?' on':'')+'" data-lock-id="'+bbEsc(f.id)+'" type="button" aria-label="锁定切换">'
+                        ? '<button class="bb-cab-lockbtn'+(lockOn?' on':'')+'" data-lock-id="'+bbEsc(f.id)+'" type="button" aria-label="锁定切换">'
                           + '<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="10.5" width="12" height="10" rx="2.4" fill="currentColor"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5" stroke="currentColor" stroke-width="2" fill="none"/></svg>'
                           + '</button>'
                         : '';
@@ -6586,14 +6380,7 @@
                     saveState();
                 }
             }
-            function bbFmt(sec){
-                sec = Math.max(0, sec|0);
-                const h = String(Math.floor(sec/3600)).padStart(2,'0');
-                const m = String(Math.floor((sec%3600)/60)).padStart(2,'0');
-                const s = String(sec%60).padStart(2,'0');
-                return h+':'+m+':'+s;
-            }
-            function bbRenderPod(){
+                        function bbRenderPod(){
                 const zone = document.getElementById('stmPodZone');
                 const cap = document.getElementById('stmPodCap');
                 const badge = document.getElementById('stmPodBadge');
@@ -6867,143 +6654,7 @@
                 if (currentView === 'stats') renderStatsPage();
             }
 
-            function stmOpenFigureEditor(isAdd){
-                if (!isSuperAdmin()) return;
-                const list = getStarmanList();
-                let item = isAdd ? null : list[stmCurIndex];
-                const draft = {
-                    name: item ? item.name : '',
-                    days: item ? (item.days||1) : 1,
-                    img: item ? (item.img||null) : null,
-                    animImg: item ? (item.animImg||null) : null
-                };
-                const pendingFiles = { img:null, animImg:null };
-                const orig = { img: draft.img, animImg: draft.animImg };
-                const root = document.getElementById('modalRoot');
-                const overlay = document.createElement('div');
-                overlay.className = 'modal-overlay';
-                function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, function(c){
-                    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-                }); }
-                overlay.innerHTML = `
-                    <div class="modal-content fig-editor">
-                        <h3>${isAdd?'新增星星人':'编辑星星人'}</h3>
-                        <div class="fig-editor-body">
-                            <label class="fig-field-label">星星人名称</label>
-                            <input id="figName" class="fig-name-input" type="text" maxlength="20" placeholder="输入名称" value="${esc(draft.name)}">
-                            <div class="fig-row">
-                                <div class="fig-slot">
-                                    <div class="fig-slot-title">静态图</div>
-                                    <div class="fig-preview" id="figStaticPrev"></div>
-                                    <div class="fig-slot-actions">
-                                        <button type="button" class="fig-mini-btn" id="figStaticPick">选择图片</button>
-                                        <button type="button" class="fig-mini-btn del" id="figStaticDel">删除</button>
-                                    </div>
-                                    <input type="file" id="figStaticFile" accept="image/webp,image/png,image/jpeg" class="hidden">
-                                </div>
-                                <div class="fig-slot">
-                                    <div class="fig-slot-title">动态图</div>
-                                    <div class="fig-preview" id="figAnimPrev"></div>
-                                    <div class="fig-slot-actions">
-                                        <button type="button" class="fig-mini-btn" id="figAnimPick">选择图片</button>
-                                        <button type="button" class="fig-mini-btn del" id="figAnimDel">删除</button>
-                                    </div>
-                                    <input type="file" id="figAnimFile" accept="image/webp" class="hidden">
-                                </div>
-                            </div>
-                            <div class="fig-tip">有动态图优先播放，否则显示静态图，都没有则只显示名称。</div>
-                        </div>
-                        <div class="modal-actions">
-                            <button class="btn-cancel" id="figCancel">取消</button>
-                            <button class="btn-confirm" id="figSave">保存</button>
-                        </div>
-                    </div>`;
-                root.appendChild(overlay);
-                const close = ()=>overlay.remove();
-                const renderPrev = (boxId, val)=>{
-                    const box = overlay.querySelector('#'+boxId);
-                    if (!box) return;
-                    box.innerHTML = val ? `<img src="${val}" alt="">` : `<span class="fig-empty">未上传</span>`;
-                };
-                renderPrev('figStaticPrev', draft.img);
-                renderPrev('figAnimPrev', draft.animImg);
-                const bindPick = (pickId, fileId, key, max)=>{
-                    const pick = overlay.querySelector('#'+pickId);
-                    const fileEl = overlay.querySelector('#'+fileId);
-                    const prevId = key==='img' ? 'figStaticPrev' : 'figAnimPrev';
-                    if (pick) pick.onclick = ()=>fileEl.click();
-                    if (fileEl) fileEl.onchange = ()=>{
-                        const f = fileEl.files && fileEl.files[0];
-                        fileEl.value='';
-                        if (!f) return;
-                        if (f.size > max){ alert('图片请控制在 '+Math.round(max/1024/1024)+'MB 以内'); return; }
-                        pendingFiles[key] = f;
-                        renderPrev(prevId, URL.createObjectURL(f));
-                    };
-                };
-                bindPick('figStaticPick','figStaticFile','img',FIG_STATIC_MAX);
-                bindPick('figAnimPick','figAnimFile','animImg',FIG_ANIM_MAX);
-                const bindDel = (delId, key, prevId)=>{
-                    const btn = overlay.querySelector('#'+delId);
-                    if (btn) btn.onclick = ()=>{ draft[key]=null; pendingFiles[key]=null; renderPrev(prevId,null); };
-                };
-                bindDel('figStaticDel','img','figStaticPrev');
-                bindDel('figAnimDel','animImg','figAnimPrev');
-                const cancelBtn = overlay.querySelector('#figCancel');
-                if (cancelBtn) cancelBtn.onclick = close;
-                overlay.onclick = (e)=>{ if (e.target===overlay) close(); };
-                const saveBtn = overlay.querySelector('#figSave');
-                if (saveBtn) saveBtn.onclick = async ()=>{
-                    const nameEl = overlay.querySelector('#figName');
-                    const name = (nameEl && nameEl.value.trim()) || '星星人';
-                    saveBtn.disabled = true;
-                    saveBtn.textContent = '保存中…';
-                    try {
-                        await fetchCloudState();
-                        if (!isAdd){
-                            const fresh = getStarmanList().filter(function(s){ return s.id === item.id; })[0];
-                            if (fresh) item = fresh;
-                        }
-                        for (const key of ['img','animImg']){
-                            if (pendingFiles[key]){
-                                let url = null;
-                                try { url = await stmUploadImage(pendingFiles[key]); } catch (e) { url = null; }
-                                draft[key] = url || await stmFileToDataUrl(pendingFiles[key]);
-                            }
-                        }
-                    } catch (e) { alert('图片处理失败，请重试：' + (e.message||e)); saveBtn.disabled=false; saveBtn.textContent='保存'; return; }
-                    if (isAdd){
-                        const _start = getBeijingDateStr();
-                        const _id = 'custom_'+Date.now();
-                        getStarmanList().push({
-                            id:_id, name:name, days:1, startDate:_start,
-                            img:draft.img, animImg:draft.animImg, custom:true,
-                            expressions:[{ id:'ex_'+_id+'_0', name:'默认', img:draft.img, animImg:null, days:1, startDate:_start }]
-                        });
-                        stmPendingFocus = getStarmanList().findIndex(s=>s.id===_id);
-                    } else {
-                        item.name = name;
-                        item.img = draft.img;
-                        item.animImg = draft.animImg;
-                        // 静态图与「默认表情」始终同一张
-                        if (Array.isArray(item.expressions) && item.expressions.length && item.expressions[0]){
-                            if (!item.expressions[0].img || item.expressions[0].img === orig.img) item.expressions[0].img = draft.img;
-                        }
-                        // 旧图若已无任何引用，再删云端，避免误删共用图
-                        for (const key of ['img','animImg']){
-                            if (orig[key] && orig[key] !== item[key]) stmDeleteImageIfUnused(orig[key]);
-                        }
-                        stmPendingFocus = getStarmanList().findIndex(s=>s.id===item.id);
-                        if (stmPendingFocus < 0) stmPendingFocus = stmCurIndex;
-                    }
-                    stmSolidifyUnlocks();
-                    saveState();
-                    close();
-                    renderStatsPage();
-                    showToast(isAdd ? ('已新增「'+name+'」') : ('已保存「'+name+'」'));
-                };
-            }
-
+            
             /* ---------- 展示柜：形象编辑（改名 + 静态图 + 隐藏/普通） ---------- */
             function bbOpenFigureDialog(f){
                 if (!isSuperAdmin()) return;
