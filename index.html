@@ -1954,19 +1954,34 @@
         .bottom-btn.active .nav-lottie>svg{ filter:none !important; }
 </style>
 <style>
-        /* ===== 主页设置按钮：白色液态玻璃（替换原紫色底） ===== */
+        /* ===== 主页设置按钮：淡紫底 + 白色图标（恢复本色） ===== */
         .home-controls .settings-toggle{
-            background:rgba(255,255,255,.58) !important;
-            -webkit-backdrop-filter:blur(16px) saturate(160%) !important;
-            backdrop-filter:blur(16px) saturate(160%) !important;
-            border:1px solid rgba(255,255,255,.95) !important;
-            box-shadow:0 10px 30px rgba(30,30,40,.10),
-                       inset 0 1px 0 rgba(255,255,255,.95) !important;
-            color:#b9a2f0 !important;
+            background:#b9a2f0 !important;
+            -webkit-backdrop-filter:none !important;
+            backdrop-filter:none !important;
+            border:1px solid #b9a2f0 !important;
+            box-shadow:0 10px 26px rgba(120,90,180,.28) !important;
+            color:#ffffff !important;
         }
         .home-controls .settings-toggle svg{
-            color:#b9a2f0 !important;
-            stroke:#b9a2f0 !important;
+            color:#ffffff !important;
+            stroke:#ffffff !important;
+        }
+        /* ===== 任务区块 编辑/删除按钮：青柠底 + 图标本色（蓝色） ===== */
+        .task-actions .icon-btn{
+            background:#cdf555 !important;
+            border:1px solid #cdf555 !important;
+        }
+        .task-actions .icon-btn img.zoom-icon{
+            filter:none !important;
+        }
+        /* ===== 兑换商店 编辑/删除按钮：青柠底 + 图标本色（与主界面一致） ===== */
+        .shop-item-edit,.shop-item-del{
+            background:#cdf555 !important;
+            border-color:#cdf555 !important;
+        }
+        .shop-item-edit img.zoom-icon,.shop-item-del img.zoom-icon{
+            filter:none !important;
         }
 </style>
 <style>
@@ -3914,7 +3929,7 @@
                             <div class="shop-item-name">${escapeHtml(item.name)}</div>
                             <div class="shop-item-cost"><img src="icon_star.svg">${item.cost}</div>
                         </div>
-                        ${isAdmin ? `<button class="shop-item-del" data-action="del-shop-item" data-shop-id="${item.id}" title="删除">×</button>` : ''}
+                        ${isAdmin ? `<button class="shop-item-del" data-action="del-shop-item" data-shop-id="${item.id}" title="删除"><img src="icon_delete.svg" class="zoom-icon" style="width: 12px; height: 12px;"></button>` : ''}
                         <div class="shop-check">✓</div>
                     </div>
                 `).join('');
@@ -3931,7 +3946,7 @@
                             <div class="shop-item-cost"><img src="icon_star.svg">${bbShop.cost}</div>
                             ${!isSuperAdmin() ? `<div class="shop-bb-quota">今日已兑 ${bbTodayRedeemed()}/${BB_DAILY_LIMIT}</div>` : ''}
                         </div>
-                        ${isSuperAdmin() ? `<button class="shop-item-edit" data-action="edit-blindbox" title="编辑">✎</button>` : ''}
+                        ${isSuperAdmin() ? `<button class="shop-item-edit" data-action="edit-blindbox" title="编辑"><img src="icon_edit.svg" class="zoom-icon" style="width: 12px; height: 12px;"></button>` : ''}
                         <div class="shop-check">✓</div>
                     </div>
                 `;
