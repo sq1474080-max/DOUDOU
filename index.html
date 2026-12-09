@@ -1492,7 +1492,7 @@
         .bb-cab-modal{width:min(680px,92vw);max-height:82vh;overflow-y:auto;position:relative}
         /* 管理员专属：竖屏展示柜弹窗右上角小叉关闭按钮（儿童/家长模式不渲染） */
         .bb-cab-close{position:absolute;top:14px;right:14px;width:34px;height:34px;border:none;border-radius:50%;
-            background:rgba(42,121,198,.1);color:var(--accent);font-size:20px;font-weight:900;line-height:34px;text-align:center;
+            background:#1c1c1e;color:#ffffff;font-size:20px;font-weight:900;line-height:34px;text-align:center;
             cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:5}
         .bb-cab-close:active{transform:scale(.9)}
         .bb-cab-modal-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:900;color:var(--text-main);margin:2px 0 12px}
@@ -1873,8 +1873,8 @@
         html,body{background:transparent !important;}
         .fixed-bg{
             background:
-                radial-gradient(circle 420px at 4% 12%, rgba(205,245,85,.75) 0%, rgba(215,248,120,.42) 36%, transparent 70%),
-                radial-gradient(circle 400px at 96% 24%, rgba(178,150,240,.6) 0%, rgba(195,172,244,.3) 38%, transparent 70%),
+                radial-gradient(circle 340px at 2% 6%, #cdf555 0%, #d7f477 32%, #e9f6bd 58%, rgba(233,246,189,0) 85%),
+                radial-gradient(circle 360px at 98% 36%, #b9a2f0 0%, #cdbaf3 32%, #e3daf7 58%, rgba(227,218,247,0) 85%),
                 #f7f6f0 !important;
             z-index:-10 !important;
         }
@@ -1954,18 +1954,18 @@
         .bottom-btn.active .nav-lottie>svg{ filter:none !important; }
 </style>
 <style>
-        /* ===== 主页设置按钮：淡紫底 + 白色图标（恢复本色） ===== */
+        /* ===== 主页设置按钮：淡紫底 + 黑色图标 ===== */
         .home-controls .settings-toggle{
             background:#b9a2f0 !important;
             -webkit-backdrop-filter:none !important;
             backdrop-filter:none !important;
             border:1px solid #b9a2f0 !important;
             box-shadow:0 10px 26px rgba(120,90,180,.28) !important;
-            color:#ffffff !important;
+            color:#1c1c1e !important;
         }
         .home-controls .settings-toggle svg{
-            color:#ffffff !important;
-            stroke:#ffffff !important;
+            color:#1c1c1e !important;
+            stroke:#1c1c1e !important;
         }
         /* ===== 任务区块 编辑/删除按钮：青柠底 + 图标本色（蓝色） ===== */
         .task-actions .icon-btn{
@@ -2078,13 +2078,12 @@
         @media (min-width:900px), (orientation: landscape){
             .fixed-bg{
                 background:
-                    radial-gradient(circle 450px at 2% 2%, rgba(205,245,85,.42) 0%, transparent 60%),
-                    radial-gradient(circle 480px at 98% 10%, rgba(185,162,240,.4) 0%, transparent 60%),
-                    radial-gradient(circle 420px at 8% 48%, rgba(224,244,120,.32) 0%, transparent 60%),
-                    radial-gradient(circle 510px at 94% 52%, rgba(198,178,245,.34) 0%, transparent 60%),
-                    radial-gradient(circle 450px at 20% 92%, rgba(205,245,85,.3) 0%, transparent 60%),
-                    radial-gradient(circle 480px at 88% 96%, rgba(185,162,240,.3) 0%, transparent 60%),
-                    #f6f5ef !important;
+                    radial-gradient(circle 460px at 2% 6%, #cdf555 0%, #d7f477 32%, #e9f6bd 58%, rgba(233,246,189,0) 85%),
+                    radial-gradient(circle 480px at 98% 34%, #b9a2f0 0%, #cdbaf3 32%, #e3daf7 58%, rgba(227,218,247,0) 85%),
+                    radial-gradient(circle 420px at 10% 52%, rgba(224,244,120,.32) 0%, transparent 60%),
+                    radial-gradient(circle 510px at 92% 56%, rgba(198,178,245,.34) 0%, transparent 60%),
+                    radial-gradient(circle 450px at 20% 94%, rgba(205,245,85,.3) 0%, transparent 60%),
+                    #f7f6f0 !important;
             }
         }
 </style>
