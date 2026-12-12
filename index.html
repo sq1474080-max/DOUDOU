@@ -1515,8 +1515,8 @@
         .bb-cab-item.locked{opacity:.7}
         .bb-cab-item.bb-hidden .bb-cab-thumb{background:radial-gradient(circle,#fff7e0,#f3e0b0)}
         .bb-cab-thumb{height:88px;display:flex;align-items:center;justify-content:center;position:relative;border-radius:12px;overflow:hidden;background:#f4f8fc}
-        .bb-cab-thumb img{height:100%;width:100%;object-fit:contain}
-        .bb-cab-thumb .bb-lockimg{filter:brightness(0) opacity(.72) blur(1.1px)}
+        .bb-cab-thumb img{height:100%;width:100%;object-fit:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+        .bb-cab-thumb .bb-lockimg{filter:brightness(0) opacity(.72) blur(1.1px);pointer-events:none}
         .bb-cab-lock{position:absolute;font-size:11px;font-weight:900;color:#5b6a7a}
         .bb-cab-name{font-size:12.5px;font-weight:900;margin-top:5px;color:var(--text-main)}
         .bb-cab-kind{font-size:10px;font-weight:800;color:var(--text-sub);margin-top:2px}
@@ -7140,6 +7140,19 @@
   [100,500,900,1600,2400].forEach(function(t){ setTimeout(paintActiveIcon,t); });
   var obs=new MutationObserver(function(){ paintActiveIcon(); setTimeout(paintActiveIcon,60); setTimeout(paintActiveIcon,320); });
   document.querySelectorAll('.bottom-btn').forEach(function(b){ obs.observe(b,{attributes:true,attributeFilter:['class']}); });
+})();
+</script>
+<script>
+/* 屏蔽展示馆形象图片的长按保存：避免未解锁形象被长按保存后提前看到原图 */
+(function(){
+  function isFigImg(t){
+    if(!t || t.tagName !== 'IMG') return false;
+    // 展示馆缩略图、开盒展示图、详情弹窗图
+    return !!(t.closest('.bb-cab-thumb') || t.closest('.bb-open-layer') || t.closest('.bb-cab-modal') || t.closest('#statsPageContent'));
+  }
+  document.addEventListener('contextmenu', function(e){ if(isFigImg(e.target)) e.preventDefault(); }, false);
+  document.addEventListener('dragstart', function(e){ if(isFigImg(e.target)) e.preventDefault(); }, false);
+  document.addEventListener('selectstart', function(e){ if(isFigImg(e.target)) e.preventDefault(); }, false);
 })();
 </script>
 
